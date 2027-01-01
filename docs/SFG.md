@@ -10,3 +10,6 @@ Critères S0 : modifier un nom répercute la transformation sans casser les asso
 - Importer un JSON v1 valide ; restituer un JSON équivalent à l'export ; refuser un fichier invalide, incompatible ou supérieur à 1 Mio sans écraser le modèle.
 - Conserver les liens non concernés lors de la suppression d'une entité et annoncer les associations supprimées.
 - Vérifier le candidat de build identifiable avant future promotion en REC, sans qualifier ni déployer automatiquement.
+
+## Sprint 1 / MOD-009
+Le BA visualise un MCD dérivé du modèle courant : entités, identifiants, attributs et cardinalités. Il déplace les cartes par souris, tactile ou clavier ; peut créer et renommer des entités, ouvrir le formulaire d'attributs et créer/modifier les associations dans l'inspecteur graphique. Le MCD, le diagramme, le MLD, le dictionnaire et le DDL restent synchronisés. Zoom, réorganisation et défilement mobile sont disponibles. La disposition est spécifique à la session ; l'export JSON/SQL reste inchangé.

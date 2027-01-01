@@ -25,3 +25,6 @@ Aucune fusion ni publication de version sans qualification indépendante Sentine
 
 ## Candidat de recette
 Le workflow INT archive le build statique testé (archive, manifeste du commit et somme SHA-256). Vérifier l'intégrité avec `sha256sum -c SHA256SUMS` avant tout usage sur un environnement autorisé. Il ne déploie ni en REC, ni en production. Voir la [matrice de recette S0.2](docs/RECETTE-S0-2.md).
+
+## Sprint 1 — diagramme
+L'onglet **Diagramme** affiche les entités et associations et permet déplacement, zoom, édition de propriétés, création et passage au formulaire d'attributs. Positions en mémoire (export JSON v1 inchangé). Voir [recette MOD-009](docs/RECETTE-S1-MOD-009.md). Le verdict technique S0 demeure associé au commit précédent uniquement.

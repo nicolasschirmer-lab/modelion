@@ -9,3 +9,6 @@ MODELION est une brique autonome du portefeuille BA Banking Assistant. BA suit e
 
 ## Trajectoire des environnements (incrément S0.2)
 DEV et INT opérationnels pour le candidat observé. INT construit, teste et archive une console statique traçable (SHA du commit, somme SHA-256), réutilisable en future REC conformément au [livret transverse BA](https://github.com/nicolasschirmer-lab/BaBanking/blob/e31e7ff92f1f216da9b1ce43dad345a7ecc9409e/docs/architecture/LIVRET-ENVIRONNEMENTS-DEPLOIEMENT.md). REC, PREPROD et PROD ne sont pas provisionnés. Promotion et qualification indépendantes restent distinctes du succès du workflow. Aucun hébergement souscrit.
+
+## Sprint 1 — MOD-009 (candidat)
+Vue diagramme Angular standalone au-dessus du même modèle conceptuel JSON v1 ; calcul pur de la disposition et des relations dans `src/diagram.ts`. Les positions sont un état de présentation séparé, jamais une entrée de compilation SQL. Le formulaire et l'inspecteur graphique utilisent les mêmes mutations/validations S0 ; pas de deuxième moteur ni nouvelle dépendance. Le candidat S1 est une branche empilée sur le head S0 techniquement qualifié 8477fd29b5befb71570ec8be00a70b65af1a64ee (préservé). Le verdict S0 n'est pas transférable au candidat S1.

@@ -3,11 +3,15 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import {compileModel, validateModel, sampleModel, DATA_TYPES, RELATION_KINDS, ModelValidationError} from '../../../src/model';
 import type {ConceptualModel,DataType,RelationKind} from '../../../src/model';
 import {renameEntity as renameModelEntity,removeEntity as removeModelEntity} from '../../../src/editor';
+import {reconcileLayout,moveNode} from '../../../src/diagram';
+import type {Point} from '../../../src/diagram';
+import {DiagramComponent} from './diagram.component';
 
-type Tab='model'|'relational'|'dictionary'|'sql';
+type Tab='model'|'diagram'|'relational'|'dictionary'|'sql';
 @Component({
  selector:'modelion-root',
  standalone:true,
+ imports:[DiagramComponent],
  template:`
   <header class="topbar"><div class="brand">MODELION<span>Modélisation de données</span></div><div class="actions">
    <label class="button secondary import">Importer JSON<input type="file" accept=".json,application/json" (change)="importModel($event)"></label>
@@ -29,7 +33,7 @@ type Tab='model'|'relational'|'dictionary'|'sql';
       <div class="entities">
        @for(entity of model().entities;track $index;let i=$index){
         <article class="panel">
-         <div class="entity-title"><label>Nom de l’entité<input [value]="entity.name" (input)="renameEntity(i,$event)" autocomplete="off"></label><button class="danger" (click)="removeEntity(i)" [attr.aria-label]="'Supprimer entité '+entity.name">Supprimer</button></div>
+         <div class="entity-title"><label>Nom de l’entité<input data-entity-field [value]="entity.name" (input)="renameEntity(i,$event)" autocomplete="off"></label><button class="danger" (click)="removeEntity(i)" [attr.aria-label]="'Supprimer entité '+entity.name">Supprimer</button></div>
          <div class="attribute-grid labels"><span>Attribut</span><span>Type</span><span>Oblig.</span><span>Clé</span><span></span></div>
          @for(attribute of entity.attributes;track $index;let j=$index){
           <div class="attribute-grid">
@@ -57,6 +61,9 @@ type Tab='model'|'relational'|'dictionary'|'sql';
       }@empty{<p class="empty">Aucune association définie.</p>}
       <p class="hint">Pour 1:N et 1:1, la clé étrangère est portée par la cible. Une association N:N génère une table de jointure.</p>
      </section>
+    }
+    @case('diagram'){
+     <modelion-diagram [model]="model()" [layout]="layout()" (positionChange)="moveEntity($event.name,$event.point)" (resetLayout)="organizeDiagram()" (addEntity)="addEntity()" (addRelation)="addAssociation()" (rename)="renameEntity($event.index,$event.event)" (editForm)="editEntityForm($event)" (removeEntity)="removeEntity($event)" (removeRelation)="removeRelation($event)" (relationChange)="setRelation($event.index,$event.key,$event.value)"/>
     }
     @case('relational'){
      @if(result().compiled;as compiled){<section class="section"><h2>Tables dérivées (MLD / MPD)</h2><div class="entities">@for(table of compiled.tables;track table.name){<article class="panel"><h3>{{table.name}}</h3><div class="table-wrap"><table><thead><tr><th>Colonne</th><th>Type SQL</th><th>Clés</th></tr></thead><tbody>
@@ -96,13 +103,14 @@ type Tab='model'|'relational'|'dictionary'|'sql';
 })
 class AppComponent {
  readonly model=signal<ConceptualModel>(sampleModel());
+ readonly layout=signal(reconcileLayout(this.model()));
  readonly tab=signal<Tab>('model');
  readonly message=signal('');
  private editSequence=0;
- private replaceModel(model:ConceptualModel){this.editSequence++;this.model.set(model);this.message.set('');}
+ private replaceModel(model:ConceptualModel,rename?:{from:string,to:string},reset=false){this.editSequence++;this.layout.set(reconcileLayout(model,reset?new Map():this.layout(),rename));this.model.set(model);this.message.set('');}
  readonly types=DATA_TYPES;
  readonly kinds=RELATION_KINDS;
- readonly tabs:{id:Tab,label:string}[]=[{id:'model',label:'MCD'},{id:'relational',label:'MLD / MPD'},{id:'dictionary',label:'Dictionnaire'},{id:'sql',label:'SQL PostgreSQL'}];
+ readonly tabs:{id:Tab,label:string}[]=[{id:'model',label:'MCD'},{id:'diagram',label:'Diagramme'},{id:'relational',label:'MLD / MPD'},{id:'dictionary',label:'Dictionnaire'},{id:'sql',label:'SQL PostgreSQL'}];
  readonly result=computed(()=>{
    try{return{compiled:compileModel(this.model()),issues:[]};}
    catch(e){return{compiled:null,issues:e instanceof ModelValidationError?e.issues:[{path:'model',message:'Erreur de compilation du modèle.'}]};}
@@ -111,8 +119,11 @@ class AppComponent {
  checked(e:Event){return (e.target as HTMLInputElement).checked;}
  private change(fn:(m:ConceptualModel)=>void){const m=structuredClone(this.model());fn(m);this.replaceModel(m);}
  private unique(base:string,names:string[]){let i=1;while(names.includes(base+'_'+i))i++;return base+'_'+i;}
+ moveEntity(name:string,point:Point){this.layout.set(moveNode(this.layout(),name,point));}
+ organizeDiagram(){this.layout.set(reconcileLayout(this.model()));}
+ editEntityForm(index:number){this.tab.set('model');requestAnimationFrame(()=>{const input=document.querySelectorAll<HTMLInputElement>('input[data-entity-field]')[index];input?.focus();input?.scrollIntoView({block:'center',behavior:'smooth'});});}
  addEntity(){this.change(m=>m.entities.push({name:this.unique('entite',m.entities.map(e=>e.name)),attributes:[{name:'id',type:'uuid',required:true,primary:true}]}));}
- renameEntity(i:number,event:Event){const input=event.target as HTMLInputElement;try{this.replaceModel(renameModelEntity(this.model(),i,input.value));}catch(e){input.value=this.model().entities[i].name;this.message.set(e instanceof Error?e.message:'Renommage refusé.');}}
+ renameEntity(i:number,event:Event){const input=event.target as HTMLInputElement;try{const old=this.model().entities[i].name;this.replaceModel(renameModelEntity(this.model(),i,input.value),{from:old,to:input.value});}catch(e){input.value=this.model().entities[i].name;this.message.set(e instanceof Error?e.message:'Renommage refusé.');}}
  removeEntity(i:number){const r=removeModelEntity(this.model(),i);this.replaceModel(r.model);this.message.set('Entité supprimée'+(r.removedAssociations?' avec '+r.removedAssociations+' association(s) liée(s).':'.'));}
  addAttribute(i:number){this.change(m=>{const e=m.entities[i];e.attributes.push({name:this.unique('champ',e.attributes.map(a=>a.name)),type:'text',required:false,primary:false});});}
  removeAttribute(i:number,j:number){this.change(m=>m.entities[i].attributes.splice(j,1));}
@@ -128,7 +139,7 @@ class AppComponent {
    try{
     const model=validateModel(JSON.parse(await file.text()));compileModel(model);
     if(sequence!==this.editSequence)return;
-    this.replaceModel(model);this.tab.set('model');this.message.set('Modèle importé.');
+    this.replaceModel(model,undefined,true);this.tab.set('model');this.message.set('Modèle importé.');
    }catch(error){
     if(sequence!==this.editSequence)return;
     this.message.set(error instanceof ModelValidationError?'Import refusé : '+error.issues[0]?.message+' Le modèle a été conservé.':'Import refusé : JSON invalide. Le modèle a été conservé.');
