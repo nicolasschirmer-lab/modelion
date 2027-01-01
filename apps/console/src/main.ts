@@ -38,7 +38,7 @@ type Tab='model'|'diagram'|'relational'|'dictionary'|'sql';
          @for(attribute of entity.attributes;track $index;let j=$index){
           <div class="attribute-grid">
            <input [value]="attribute.name" (input)="setAttribute(i,j,'name',value($event))" [attr.aria-label]="'Nom attribut '+(j+1)+' de '+entity.name">
-           <select [value]="attribute.type" (change)="setAttribute(i,j,'type',value($event))" [attr.aria-label]="'Type attribut '+attribute.name">@for(type of types;track type){<option [value]="type">{{type}}</option>}</select>
+           <select [value]="attribute.type" (change)="setAttribute(i,j,'type',value($event))" [attr.aria-label]="'Type attribut '+attribute.name">@for(type of types;track type){<option [value]="type" [selected]="type===attribute.type">{{type}}</option>}</select>
            <input type="checkbox" [checked]="attribute.required" [disabled]="attribute.primary" (change)="setAttribute(i,j,'required',checked($event))" [attr.aria-label]="'Obligatoire '+attribute.name">
            <input type="checkbox" [checked]="attribute.primary" (change)="setPrimary(i,j,checked($event))" [attr.aria-label]="'Clé primaire '+attribute.name">
            <button class="icon-button" (click)="removeAttribute(i,j)" [attr.aria-label]="'Supprimer attribut '+attribute.name">×</button>
@@ -52,9 +52,9 @@ type Tab='model'|'diagram'|'relational'|'dictionary'|'sql';
      <section class="section"><div class="section-title"><h2>Associations</h2><button class="primary" (click)="addAssociation()" [disabled]="model().entities.length<2">+ Ajouter une association</button></div>
       @for(relation of model().associations;track $index;let i=$index){
        <article class="panel relation"><label>Nom<input [attr.aria-label]="'Nom de l’association '+(i+1)" [value]="relation.name" (input)="setRelation(i,'name',value($event))"></label>
-        <label>Source<select [attr.aria-label]="'Source de '+relation.name" [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
-        <label>Cardinalité<select [attr.aria-label]="'Cardinalité de '+relation.name" [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind">{{kind}}</option>}</select></label>
-        <label>Cible<select [attr.aria-label]="'Cible de '+relation.name" [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
+        <label>Source<select [attr.aria-label]="'Source de '+relation.name" [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name" [selected]="entity.name===relation.source">{{entity.name}}</option>}</select></label>
+        <label>Cardinalité<select [attr.aria-label]="'Cardinalité de '+relation.name" [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind" [selected]="kind===relation.kind">{{kind}}</option>}</select></label>
+        <label>Cible<select [attr.aria-label]="'Cible de '+relation.name" [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name" [selected]="entity.name===relation.target">{{entity.name}}</option>}</select></label>
         <label class="check"><input type="checkbox" [checked]="relation.optional" [disabled]="relation.kind==='N:N'" (change)="setRelation(i,'optional',checked($event))"> Source facultative pour la cible</label>
         <button class="danger" (click)="removeRelation(i)">Supprimer</button>
        </article>

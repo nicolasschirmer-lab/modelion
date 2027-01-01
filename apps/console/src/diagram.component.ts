@@ -63,9 +63,9 @@ import type {Layout,Point} from '../../../src/diagram';
     }
     @if(activeRelation();as relation){
      <label>Nom de l’association<input [value]="relation.name" (input)="relationChange.emit({index:selectedRelation()!,key:'name',value:val($event)})"></label>
-     <label>Source<select aria-label="Source" [value]="relation.source" (change)="relationChange.emit({index:selectedRelation()!,key:'source',value:val($event)})">@for(e of model().entities;track $index){<option [value]="e.name">{{e.name}}</option>}</select></label>
-     <label>Cardinalité du diagramme<select aria-label="Cardinalité du diagramme" [value]="relation.kind" (change)="relationChange.emit({index:selectedRelation()!,key:'kind',value:val($event)})">@for(kind of kinds;track kind){<option [value]="kind">{{kind}}</option>}</select></label>
-     <label>Cible<select aria-label="Cible" [value]="relation.target" (change)="relationChange.emit({index:selectedRelation()!,key:'target',value:val($event)})">@for(e of model().entities;track $index){<option [value]="e.name">{{e.name}}</option>}</select></label>
+     <label>Source<select aria-label="Source" [value]="relation.source" (change)="relationChange.emit({index:selectedRelation()!,key:'source',value:val($event)})">@for(e of model().entities;track $index){<option [value]="e.name" [selected]="e.name===relation.source">{{e.name}}</option>}</select></label>
+     <label>Cardinalité du diagramme<select aria-label="Cardinalité du diagramme" [value]="relation.kind" (change)="relationChange.emit({index:selectedRelation()!,key:'kind',value:val($event)})">@for(kind of kinds;track kind){<option [value]="kind" [selected]="kind===relation.kind">{{kind}}</option>}</select></label>
+     <label>Cible<select aria-label="Cible" [value]="relation.target" (change)="relationChange.emit({index:selectedRelation()!,key:'target',value:val($event)})">@for(e of model().entities;track $index){<option [value]="e.name" [selected]="e.name===relation.target">{{e.name}}</option>}</select></label>
      <label class="check"><input type="checkbox" [checked]="relation.optional" [disabled]="relation.kind==='N:N'" (change)="relationChange.emit({index:selectedRelation()!,key:'optional',value:checked($event)})">Source facultative pour la cible</label>
      <button class="danger wide" (click)="removeRelation.emit(selectedRelation()!);selectedRelation.set(null)">Supprimer l’association</button>
     }

@@ -44,6 +44,7 @@ test('graphical creation updates MCD and mobile stays within viewport',async({pa
  await page.getByRole('button',{name:'+ Association',exact:true}).click();
  await expect(page.getByRole('textbox',{name:'Nom de l’association'})).toHaveValue('association_1');
  await page.getByRole('combobox',{name:'Cible',exact:true}).selectOption('agence');
+ await expect(page.getByRole('combobox',{name:'Cible',exact:true})).toHaveValue('agence');
  await page.getByLabel('Cardinalité du diagramme',{exact:true}).selectOption('N:N');
  await page.getByRole('button',{name:'Réduire le zoom'}).click();
  await expect(page.getByRole('button',{name:'Réinitialiser le zoom'})).toContainText('80 %');
@@ -52,6 +53,8 @@ test('graphical creation updates MCD and mobile stays within viewport',async({pa
  await page.getByRole('button',{name:'MCD',exact:true}).click();
  await expect(page.getByRole('textbox',{name:'Nom de l’entité'})).toHaveCount(3);
  await expect(page.getByLabel('Cible de association_1')).toHaveValue('agence');
+ await expect(page.getByLabel('Cardinalité de association_1')).toHaveValue('N:N');
  await page.getByRole('button',{name:'SQL PostgreSQL',exact:true}).click();
  await expect(page.locator('pre')).toContainText('CREATE TABLE "association_1"');
+ await expect(page.locator('pre')).toContainText('REFERENCES "agence"');
 });

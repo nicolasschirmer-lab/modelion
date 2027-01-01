@@ -172,6 +172,15 @@
       "status": "Clôturée techniquement — rejeu indépendant Sentinelle réussi",
       "criteria": "Round trip, rejets sans perte, taille bornée et protection contre lectures obsolètes.",
       "parent": "MOD-007"
+    },
+    {
+      "ref": "MOD-ANO-005",
+      "title": "Sélecteurs MCD désynchronisés après retour du diagramme",
+      "priority": "P1",
+      "roadmapSprint": 1,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Réafficher source, cible, cardinalité et type conformément à l’état après navigation ; vérifier le SQL.",
+      "parent": "MOD-009"
     }
   ]
 }
