@@ -41,7 +41,6 @@ test('invalid input, duplicate names, unknown relation endpoints and invalid car
   m=>m.entities[0].attributes[0].primary=false,
   m=>m.entities[0].attributes[0].required=false,
   m=>m.associations[0].target='unknown',
-  m=>m.associations[0].target='client',
   m=>{m.associations[0].kind='N:N';m.associations[0].optional=true;},
   m=>{m.entities[0].name='bad;drop table';},
   m=>{m.entities[0].attributes[0].type='bad' as never;}
@@ -80,4 +79,30 @@ test('dictionary preserves conceptual attribute and association provenance',()=>
  assert.equal(d.find(c=>c.table==='client'&&c.name==='raison_sociale')?.origin,'attribute');
  const fk=d.find(c=>c.name==='souscription_id');
  assert.equal(fk?.origin,'souscription');assert.equal(fk?.unique,true);
+});
+
+test('MOD-010 composite FK references the entire key with MATCH FULL',()=>{
+ const m=sampleModel();m.entities[0].attributes.push({name:'tenant_id',type:'uuid',required:true,primary:true});
+ m.associations[0].optional=true;m.associations[0].kind='1:1';
+ const r=compileModel(m);
+ assert.match(r.sql,/PRIMARY KEY \("id", "tenant_id"\)/);
+ assert.match(r.sql,/UNIQUE \("souscription_id", "souscription_tenant_id"\)/);
+ assert.match(r.sql,/FOREIGN KEY \("souscription_id", "souscription_tenant_id"\) REFERENCES "client" \("id", "tenant_id"\) MATCH FULL/);
+ assert.equal(r.foreignKeys.length,1);
+});
+test('MOD-010 reflexive associations support each cardinality',()=>{
+ for(const kind of ['1:N','1:1','N:N'] as const){
+  const m=sampleModel();m.associations[0].target='client';m.associations[0].kind=kind;
+  const r=compileModel(m);
+  assert.equal(r.foreignKeys.length,kind==='N:N'?2:1);
+  assert.ok(r.foreignKeys.every(f=>f.targetTable==='client'));
+  if(kind==='N:N')assert.deepEqual(r.tables.find(t=>t.name==='souscription')!.columns.map(c=>c.name),['source_id','target_id']);
+ }
+});
+test('MOD-010 source participation is preserved and warns about unenforced DDL',()=>{
+ const m=sampleModel();m.associations[0].sourceRequired=true;
+ assert.equal(compileModel(m).participationWarnings?.length,1);
+ assert.equal(compileModel(sampleModel()).participationWarnings,undefined);
+ m.associations[0].sourceRequired='bad' as never;
+ assert.throws(()=>compileModel(m),ModelValidationError);
 });
