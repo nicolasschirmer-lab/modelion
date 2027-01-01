@@ -1,0 +1,83 @@
+import {test,expect} from '@playwright/test';
+test('modeling console generates tables, dictionary and downloadable SQL',async({page})=>{
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:'Mon modèle de données'})).toBeVisible();
+ await expect(page.getByText('Modèle cohérent',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'MLD / MPD'}).click();
+ await expect(page.getByRole('heading',{name:'Tables dérivées (MLD / MPD)'})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'souscription_id',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Dictionnaire',exact:true}).click();
+ await expect(page.getByRole('cell',{name:'client.id',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'SQL PostgreSQL',exact:true}).click();
+ await expect(page.locator('pre')).toContainText('FOREIGN KEY ("souscription_id")');
+ const downloadPromise=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Télécharger SQL'}).click();
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toBe('modelion.sql');
+});
+test('editing changes the generated schema and invalid fields block export',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('textbox',{name:'Nom de l’entité'}).first().fill('entreprise');
+ await page.getByRole('button',{name:'SQL PostgreSQL',exact:true}).click();
+ await expect(page.locator('pre')).toContainText('CREATE TABLE "entreprise"');
+ await page.getByRole('button',{name:'MCD',exact:true}).click();
+ await page.getByRole('textbox',{name:'Nom de l’entité'}).first().fill('bad name');
+ await expect(page.getByRole('alert')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Exporter JSON'})).toBeDisabled();
+ await page.getByRole('button',{name:'SQL PostgreSQL',exact:true}).click();
+ await expect(page.getByText('Aucun SQL généré tant que le modèle contient des anomalies.')).toBeVisible();
+});
+test('mobile layout keeps editor and tabs within the viewport',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:'Mon modèle de données'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ await page.getByRole('button',{name:'Ajouter une entité'}).click();
+ await expect(page.getByRole('textbox',{name:'Nom de l’entité'})).toHaveCount(3);
+});
+
+test('JSON import/export round trip and invalid imports preserve the model',async({page})=>{
+ await page.goto('/');
+ const input=page.locator('input[type=file]');
+ const model={version:1,entities:[{name:'dossier',attributes:[{name:'identifiant',type:'uuid',required:true,primary:true}]}],associations:[]};
+ await input.setInputFiles({name:'dossier.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(model))});
+ await expect(page.getByRole('status')).toContainText('Modèle importé');
+ await expect(page.getByRole('textbox',{name:'Nom de l’entité'})).toHaveValue('dossier');
+ const pending=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Exporter JSON'}).click();
+ const download=await pending;
+ expect(download.suggestedFilename()).toBe('modelion.json');
+ const bytes=await (await import('node:fs/promises')).readFile((await download.path())!);
+ expect(JSON.parse(bytes.toString('utf8'))).toEqual(model);
+ await input.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{invalide')});
+ await expect(page.getByRole('status')).toContainText('Import refusé : JSON invalide');
+ await expect(page.getByRole('textbox',{name:'Nom de l’entité'})).toHaveValue('dossier');
+ const bad=structuredClone(model);bad.entities[0].attributes[0].name='ctid';
+ await input.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+ await expect(page.getByRole('status')).toContainText('colonne système réservé');
+ await expect(page.getByRole('textbox',{name:'Nom de l’entité'})).toHaveValue('dossier');
+ await input.setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.alloc(1024*1024+1,32)});
+ await expect(page.getByRole('status')).toContainText('fichier supérieur à 1 Mio');
+ await expect(page.getByRole('textbox',{name:'Nom de l’entité'})).toHaveValue('dossier');
+});
+
+test('duplicate rename preserves links and dictionary shows provenance and unique key',async({page})=>{
+ await page.goto('/');
+ const names=page.getByRole('textbox',{name:'Nom de l’entité'});
+ await names.first().fill('contrat');
+ await expect(page.getByRole('status')).toContainText('déjà utilisé');
+ await expect(names.first()).toHaveValue('client');
+ await names.nth(1).fill('dossier');
+ await page.getByRole('combobox',{name:'Cardinalité de souscription',exact:true}).selectOption('1:1');
+ await page.getByRole('button',{name:'Dictionnaire',exact:true}).click();
+ await expect(page.getByRole('columnheader',{name:'Provenance'})).toBeVisible();
+ const row=page.getByRole('row').filter({has:page.getByRole('cell',{name:'souscription_id',exact:true})});
+ await expect(row).toContainText('dossier');
+ await expect(row).toContainText('UQ');
+ await expect(row).toContainText('client.id');
+ await expect(row).toContainText('Association : souscription');
+ await page.getByRole('button',{name:'MCD',exact:true}).click();
+ await page.getByRole('button',{name:'Supprimer entité client'}).click();
+ await expect(page.getByRole('status')).toContainText('1 association(s)');
+ await expect(page.getByText('Aucune association définie.')).toBeVisible();
+});

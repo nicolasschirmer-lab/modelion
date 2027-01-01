@@ -1,0 +1,73 @@
+name: Modelion qualification
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --audit-level=high
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Start disposable PostgreSQL 17
+        run: |
+          docker run -d --name modelion-ci -e POSTGRES_PASSWORD=ci-modelion-only -e POSTGRES_DB=modelion -p 127.0.0.1::5432 postgres:17
+          for i in $(seq 1 30); do
+            if docker exec modelion-ci pg_isready -h 127.0.0.1 -U postgres -d modelion; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Execute generated SQL against PostgreSQL
+        run: |
+          endpoint=$(docker port modelion-ci 5432/tcp)
+          export MODELION_CI_PGPORT="${endpoint##*:}"
+          npm run test:postgres
+      - if: always()
+        run: docker rm -f modelion-ci || true
+  console:
+    needs: [engine, postgres]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/console/package-lock.json
+      - run: npm ci --no-fund
+      - run: npm run build
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+      - name: Package exact tested static build
+        run: |
+          mkdir -p candidate
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C dist/console/browser -cf - . | gzip -n > candidate/modelion-console.tar.gz
+          cd candidate
+          sha256sum modelion-console.tar.gz > SHA256SUMS
+          node -e 'const fs=require("node:fs");const cp=require("node:child_process");const commit=cp.execSync("git rev-parse HEAD",{encoding:"utf8"}).trim();const digest=fs.readFileSync("SHA256SUMS","utf8").split(" ")[0];fs.writeFileSync("manifest.json",JSON.stringify({name:"modelion-console",commit,sha256:digest,environment:"INT",qualification:"candidate-not-approved"},null,2)+"\n");'
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modelion-console-${{ github.sha }}
+          path: apps/console/candidate/
+          if-no-files-found: error
+          retention-days: 30

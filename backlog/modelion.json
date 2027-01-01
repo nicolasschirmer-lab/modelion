@@ -1,0 +1,177 @@
+{
+  "project": "MODELION",
+  "version": 1,
+  "observedOn": "2027-01-01",
+  "items": [
+    {
+      "ref": "MOD-EPIC-001",
+      "title": "MODELION — socle de modélisation et trajectoire",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Candidat S0 — qualification en attente",
+      "criteria": "Socle autonome, transformation testée et gouvernance BA/Sentinelle."
+    },
+    {
+      "ref": "MOD-001",
+      "title": "Initialiser dépôt et architecture",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Développé en branche — qualification en attente",
+      "criteria": "Dépôt, branche de travail, ADR, DCT et backlog versionnés.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-002",
+      "title": "Console Angular de modélisation",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Renforcé en S0.2 — qualification en attente",
+      "criteria": "Éditer entités, attributs et associations ; interface responsive.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-003",
+      "title": "Moteur MCD et validation",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Renforcé en S0.2 — qualification en attente",
+      "criteria": "Refuser entités, clés, associations et identifiants incohérents.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-004",
+      "title": "Transformer le MCD en MLD",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Développé en branche — qualification en attente",
+      "criteria": "Tables et clés dérivées pour 1:N, 1:1, N:N.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-005",
+      "title": "Générer le MPD PostgreSQL initial",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Renforcé en S0.2 — qualification en attente",
+      "criteria": "DDL transactionnel non destructif, contraintes testées sur PostgreSQL.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-006",
+      "title": "Dictionnaire de données",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Renforcé en S0.2 — qualification en attente",
+      "criteria": "Afficher table, colonne, type, PK, nullabilité, provenance.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-007",
+      "title": "Importer et exporter JSON et SQL",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Renforcé en S0.2 — qualification en attente",
+      "criteria": "Format versionné, validation et exports locaux sans SQL invalide.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-008",
+      "title": "CI et qualification Sentinelle",
+      "priority": "P0",
+      "roadmapSprint": 0,
+      "status": "Contrôles configurés — qualification indépendante à réaliser",
+      "criteria": "Tests et preuves versionnées, artefact INT et manifeste SHA-256, revue indépendante avant fusion.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-009",
+      "title": "Éditeur graphique du MCD",
+      "priority": "P1",
+      "roadmapSprint": 1,
+      "status": "À réaliser — proposition technique",
+      "criteria": "Diagramme avec déplacement, cardinalités et synchronisation.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-010",
+      "title": "Étendre la couverture conceptuelle",
+      "priority": "P1",
+      "roadmapSprint": 1,
+      "status": "À réaliser — proposition technique",
+      "criteria": "Clés composites, relations réflexives et règles de participation.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-011",
+      "title": "Diff et migrations SQL versionnées",
+      "priority": "P0",
+      "roadmapSprint": 2,
+      "status": "À réaliser — proposition technique",
+      "criteria": "Comparer versions, analyser risques, générer delta et rollback lorsque possible.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-012",
+      "title": "Espaces de travail persistants",
+      "priority": "P1",
+      "roadmapSprint": 2,
+      "status": "À réaliser — proposition technique",
+      "criteria": "Stockage versionné, contrôle accès et isolation CITADEL.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-013",
+      "title": "Intégrer BA, Maestro et Argos",
+      "priority": "P1",
+      "roadmapSprint": 3,
+      "status": "À réaliser — proposition technique",
+      "criteria": "Contrats et traçabilité, revue d'intégration et tests.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-014",
+      "title": "Arbitrer licence et distribution",
+      "priority": "P1",
+      "roadmapSprint": 3,
+      "status": "À réaliser — proposition technique",
+      "criteria": "Décision explicite propriétaire, conformité et préparation publication.",
+      "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-ANO-001",
+      "title": "Renommage ambigu et perte possible de référence",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Refus atomique d’un doublon ; conservation des liens et compte des suppressions.",
+      "parent": "MOD-002"
+    },
+    {
+      "ref": "MOD-ANO-002",
+      "title": "Validation incomplète des identifiants PostgreSQL",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Refuser colonnes système et fins de ligne ; vérifier le SQL réel.",
+      "parent": "MOD-003"
+    },
+    {
+      "ref": "MOD-ANO-003",
+      "title": "Provenance et unicité non affichées au dictionnaire",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Rendre provenance MCD/association et UQ visibles.",
+      "parent": "MOD-006"
+    },
+    {
+      "ref": "MOD-ANO-004",
+      "title": "Recette et robustesse insuffisantes des imports JSON",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Round trip, rejets sans perte, taille bornée et protection contre lectures obsolètes.",
+      "parent": "MOD-007"
+    }
+  ]
+}
