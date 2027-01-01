@@ -76,7 +76,6 @@ export function validateModel(input:unknown):ConceptualModel {
   if(relationNames.has(r.name)){issue(path+'.name','Nom d’association déjà utilisé.');continue;}
   relationNames.add(r.name);
   if(!entities.has(r.source)||!entities.has(r.target)){issue(path,'Entité source ou cible inexistante.');continue;}
-  if(r.source===r.target){issue(path,'Association réflexive non prise en charge dans cet incrément.');continue;}
   if(r.kind==='N:N'&&r.optional){issue(path+'.optional','L’optionalité de la cible ne s’applique pas à une association N:N.');continue;}
   relations.push({name:r.name,source:r.source,target:r.target,kind:r.kind,optional:r.optional});
  }
@@ -106,8 +105,8 @@ export function compileModel(input:unknown):Compilation{
   if(r.kind==='N:N'){
    if(tables.has(r.name)){issues.push({path:'associations.'+r.name,message:'Table de jointure en collision avec une entité.'});continue;}
    const table:Table={name:r.name,columns:[]};tables.set(table.name,table);
-   addForeign(table,r.source+'_'+src.name,src,r.source,true,true,false,r.name,r.name+'_source_fk');
-   addForeign(table,r.target+'_'+dst.name,dst,r.target,true,true,false,r.name,r.name+'_target_fk');
+   addForeign(table,(r.source===r.target?'source':r.source)+'_'+src.name,src,r.source,true,true,false,r.name,r.name+'_source_fk');
+   addForeign(table,(r.source===r.target?'target':r.target)+'_'+dst.name,dst,r.target,true,true,false,r.name,r.name+'_target_fk');
   }else{
    addForeign(tables.get(r.target)!,r.name+'_'+src.name,src,r.source,!r.optional,false,r.kind==='1:1',r.name,r.name+'_fk');
   }
