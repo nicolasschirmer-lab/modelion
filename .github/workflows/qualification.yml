@@ -1,0 +1,57 @@
+name: Modelion qualification
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --audit-level=high
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Start disposable PostgreSQL 17
+        run: |
+          docker run -d --name modelion-ci -e POSTGRES_PASSWORD=ci-modelion-only -e POSTGRES_DB=modelion -p 127.0.0.1::5432 postgres:17
+          for i in $(seq 1 30); do
+            if docker exec modelion-ci pg_isready -h 127.0.0.1 -U postgres -d modelion; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Execute generated SQL against PostgreSQL
+        run: |
+          endpoint=$(docker port modelion-ci 5432/tcp)
+          export MODELION_CI_PGPORT="${endpoint##*:}"
+          npm run test:postgres
+      - if: always()
+        run: docker rm -f modelion-ci || true
+  console:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/console/package-lock.json
+      - run: npm ci --no-fund
+      - run: npm run build
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

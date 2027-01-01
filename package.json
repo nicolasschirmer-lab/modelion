@@ -1,0 +1,16 @@
+{
+  "name": "modelion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:postgres": "node --experimental-strip-types --test tests/integration/*.pg.test.ts"
+  },
+  "devDependencies": {
+    "pg": "8.23.1"
+  }
+}
