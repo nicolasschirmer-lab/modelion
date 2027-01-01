@@ -36,3 +36,19 @@ test('relations follow entity movement, parallel paths differ and missing endpoi
  m.associations.push({...m.associations[0],name:'invalide',target:'absent'});
  assert.equal(diagramEdges(m,moved).length,2);
 });
+
+test('MOD-010 reflexive loops are visible, distinct and follow movement',()=>{
+ const m=sampleModel();m.associations[0].target='client';
+ m.associations.push({...m.associations[0],name:'seconde'});
+ const layout=reconcileLayout(m),edges=diagramEdges(m,layout);
+ assert.equal(edges.length,2);
+ assert.match(edges[0].path,/ C /);
+ assert.notEqual(edges[0].path,edges[1].path);
+ assert.notEqual(diagramEdges(m,moveNode(layout,'client',{x:300,y:400}))[0].path,edges[0].path);
+});
+test('MOD-010 mandatory source participation changes minimum target cardinality',()=>{
+ const r=sampleModel().associations[0];r.sourceRequired=true;
+ assert.equal(cardinalities(r).target,'1..N');
+ r.kind='1:1';assert.equal(cardinalities(r).target,'1..1');
+ r.kind='N:N';assert.equal(cardinalities(r).target,'1..N');
+});
