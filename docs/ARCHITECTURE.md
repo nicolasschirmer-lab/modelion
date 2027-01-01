@@ -12,3 +12,6 @@ DEV et INT opérationnels pour le candidat observé. INT construit, teste et arc
 
 ## Sprint 1 — MOD-009 (candidat)
 Vue diagramme Angular standalone au-dessus du même modèle conceptuel JSON v1 ; calcul pur de la disposition et des relations dans `src/diagram.ts`. Les positions sont un état de présentation séparé, jamais une entrée de compilation SQL. Le formulaire et l'inspecteur graphique utilisent les mêmes mutations/validations S0 ; pas de deuxième moteur ni nouvelle dépendance. Le candidat S1 est une branche empilée sur le head S0 techniquement qualifié 8477fd29b5befb71570ec8be00a70b65af1a64ee (préservé). Le verdict S0 n'est pas transférable au candidat S1.
+
+## MOD-010 — évolution du moteur conceptuel
+Le compilateur TypeScript reste pur et indépendant de la console Angular. Le contrat v1 accepte plusieurs attributs PK et la propriété facultative sourceRequired. Les FK composites sont groupées dans le DDL PostgreSQL (MATCH FULL), les associations réflexives sont représentées par des boucles SVG. La participation minimale source reste une exigence non imposée par le DDL initial ; avertissement explicite. Aucun changement de topologie ni déploiement. Qualification indépendante et fusion restent interdites tant que les critères ne sont pas satisfaits.
