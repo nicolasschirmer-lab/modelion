@@ -1,0 +1,2 @@
+# MOD-PAT-03
+Pure prototype eligibility, ten synthetic tests. Inputs must eventually originate from authenticated Citadel/Regula/Sentinelle services, never client assertions. No transfer or authorization is implemented. Atomic policy recheck and transactional outbox required to address revocation races; audit immutability and SQL integration remain pending. Run node --test prototypes/patrimony/eligibility.test.mjs.
