@@ -46,5 +46,26 @@ test('real PostgreSQL: generated schemas enforce required FK, one-to-one uniquen
   await db.query('INSERT INTO contrat(id,montant,souscription_id) VALUES ($1,$2,$3)',[b,'5.00',a]);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM "select"')).rows[0].n,1);
 
+  await db.query('CREATE SCHEMA modelion_composite');
+  await db.query('SET search_path TO modelion_composite');
+  const composite=sampleModel();
+  composite.entities[0].attributes.push({name:'tenant_id',type:'uuid',required:true,primary:true});
+  composite.associations[0].kind='1:1';composite.associations[0].optional=true;
+  await db.query(compileModel(composite).sql);
+  await db.query('INSERT INTO client(id,tenant_id,raison_sociale) VALUES ($1,$2,$3),($1,$4,$3)',[a,b,'Alpha',c]);
+  await db.query('INSERT INTO contrat(id,montant,souscription_id,souscription_tenant_id) VALUES ($1,5,$2,$3)',[b,a,b]);
+  await db.query('INSERT INTO contrat(id,montant,souscription_id,souscription_tenant_id) VALUES ($1,5,$2,$3)',[c,a,c]);
+  await assert.rejects(db.query('INSERT INTO contrat(id,montant,souscription_id,souscription_tenant_id) VALUES ($1,5,$2,$3)',[a,a,b]),{code:'23505'});
+  await assert.rejects(db.query('INSERT INTO contrat(id,montant,souscription_id) VALUES ($1,5,$2)',[a,a]),{code:'23503'});
+  await assert.rejects(db.query('INSERT INTO contrat(id,montant,souscription_id,souscription_tenant_id) VALUES ($1,5,$2,$3)',[a,a,missing]),{code:'23503'});
+  await db.query('INSERT INTO contrat(id,montant) VALUES ($1,5)',[a]);
+  await db.query('CREATE SCHEMA modelion_reflexive');
+  await db.query('SET search_path TO modelion_reflexive');
+  const reflexive=sampleModel();reflexive.associations[0].target='client';reflexive.associations[0].kind='N:N';
+  await db.query(compileModel(reflexive).sql);
+  await db.query('INSERT INTO client(id,raison_sociale) VALUES ($1,$3),($2,$3)',[a,b,'Alpha']);
+  await db.query('INSERT INTO souscription(source_id,target_id) VALUES ($1,$2)',[a,b]);
+  await assert.rejects(db.query('INSERT INTO souscription(source_id,target_id) VALUES ($1,$2)',[a,missing]),{code:'23503'});
+  await assert.rejects(db.query('INSERT INTO souscription(source_id,target_id) VALUES ($1,$2)',[a,b]),{code:'23505'});
  }finally{db.release(true);}
 });
