@@ -8,6 +8,8 @@ export type Association={
   name:string;source:string;target:string;kind:RelationKind;
   /** If true, a target may exist without a source; applicable to 1:N and 1:1. */
   optional:boolean;
+  /** Minimum participation of the source; enforced by application validation, not initial DDL. */
+  sourceRequired?:boolean;
 };
 export type ConceptualModel={version:1,entities:Entity[],associations:Association[]};
 export type Column={
@@ -16,7 +18,7 @@ export type Column={
 };
 export type Table={name:string,columns:Column[]};
 export type ForeignKey={name:string,table:string,column:string,targetTable:string,targetColumn:string;columns?:string[];targetColumns?:string[]};
-export type Compilation={tables:Table[],foreignKeys:ForeignKey[],sql:string,dictionary:({table:string}&Column)[]};
+export type Compilation={tables:Table[],foreignKeys:ForeignKey[],sql:string,dictionary:({table:string}&Column)[];participationWarnings?:string[]};
 export type ModelIssue={path:string,message:string};
 
 export class ModelValidationError extends Error {
@@ -73,11 +75,12 @@ export function validateModel(input:unknown):ConceptualModel {
   if(!object(r)||!ident(r.name)||!ident(r.source)||!ident(r.target)||!oneOf(RELATION_KINDS,r.kind)||typeof r.optional!=='boolean'){
    issue(path,'Association invalide : nom, source, cible, cardinalité et optionalité requis.');continue;
   }
+  if(r.sourceRequired!==undefined&&typeof r.sourceRequired!=='boolean'){issue(path+'.sourceRequired','Participation source : booléen requis.');continue;}
   if(relationNames.has(r.name)){issue(path+'.name','Nom d’association déjà utilisé.');continue;}
   relationNames.add(r.name);
   if(!entities.has(r.source)||!entities.has(r.target)){issue(path,'Entité source ou cible inexistante.');continue;}
   if(r.kind==='N:N'&&r.optional){issue(path+'.optional','L’optionalité de la cible ne s’applique pas à une association N:N.');continue;}
-  relations.push({name:r.name,source:r.source,target:r.target,kind:r.kind,optional:r.optional});
+  relations.push({name:r.name,source:r.source,target:r.target,kind:r.kind,optional:r.optional,...(r.sourceRequired===undefined?{}:{sourceRequired:r.sourceRequired})});
  }
  if(issues.length)throw new ModelValidationError(issues);
  return {version:1,entities:[...entities.values()],associations:relations};
@@ -130,7 +133,8 @@ export function compileModel(input:unknown):Compilation{
   lines.push('ALTER TABLE '+q(fk.table)+' ADD CONSTRAINT '+q(fk.name)+' FOREIGN KEY ('+(fk.columns??[fk.column]).map(q).join(', ')+') REFERENCES '+q(fk.targetTable)+' ('+(fk.targetColumns??[fk.targetColumn]).map(q).join(', ')+')'+(fk.columns?' MATCH FULL':'')+' ON DELETE RESTRICT;');
  }
  lines.push('','COMMIT;','');
- return {tables:ordered,foreignKeys,sql:lines.join('\n'),dictionary:ordered.flatMap(t=>t.columns.map(c=>({table:t.name,...c})))};
+ const participationWarnings=model.associations.filter(r=>r.sourceRequired).map(r=>r.name+': participation source obligatoire à contrôler hors DDL initial.');
+ return {tables:ordered,foreignKeys,...(participationWarnings.length?{participationWarnings}:{}),sql:lines.join('\n'),dictionary:ordered.flatMap(t=>t.columns.map(c=>({table:t.name,...c})))};
 }
 
 export function sampleModel():ConceptualModel{
