@@ -58,3 +58,19 @@ test('graphical creation updates MCD and mobile stays within viewport',async({pa
  await expect(page.locator('pre')).toContainText('CREATE TABLE "association_1"');
  await expect(page.locator('pre')).toContainText('REFERENCES "agence"');
 });
+
+test('MOD-010 reflexive relation and mandatory participation synchronize with SQL',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'Diagramme',exact:true}).click();
+ await page.getByRole('button',{name:'Modifier association souscription'}).click();
+ await page.getByRole('combobox',{name:'Cible',exact:true}).selectOption('client');
+ await page.getByLabel('Cardinalité du diagramme',{exact:true}).selectOption('N:N');
+ await page.getByLabel('Participation source obligatoire (hors SQL initial)',{exact:true}).check();
+ const edge=page.locator('[data-relation="souscription"]');
+ await expect(edge.locator('path')).toHaveAttribute('d',/ C /);
+ await expect(edge).toContainText('1..N');
+ await page.getByRole('button',{name:'SQL PostgreSQL',exact:true}).click();
+ await expect(page.locator('pre')).toContainText('"source_id"');
+ await expect(page.locator('pre')).toContainText('"target_id"');
+ await expect(page.getByRole('alert').filter({hasText:'participation source obligatoire'})).toBeVisible();
+});
