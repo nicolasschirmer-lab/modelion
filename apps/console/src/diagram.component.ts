@@ -12,7 +12,7 @@ import type {Layout,Point} from '../../../src/diagram';
    <div><h2>Diagramme MCD</h2><p>Déplacez les entités, puis sélectionnez une entité ou une association pour la modifier.</p></div>
    <div class="tools">
     <button class="primary" (click)="createEntity()">+ Entité</button>
-    <button class="secondary" [disabled]="model().entities.length<2" (click)="createRelation()">+ Association</button>
+    <button class="secondary" [disabled]="model().entities.length<1" (click)="createRelation()">+ Association</button>
     <button class="secondary" (click)="resetLayout.emit()">Réorganiser</button>
     <div class="zoom" aria-label="Zoom du diagramme">
      <button (click)="changeZoom(-.2)" [disabled]="zoom()<=.6" aria-label="Réduire le zoom">−</button>
@@ -67,6 +67,7 @@ import type {Layout,Point} from '../../../src/diagram';
      <label>Cardinalité du diagramme<select aria-label="Cardinalité du diagramme" [value]="relation.kind" (change)="relationChange.emit({index:selectedRelation()!,key:'kind',value:val($event)})">@for(kind of kinds;track kind){<option [value]="kind" [selected]="kind===relation.kind">{{kind}}</option>}</select></label>
      <label>Cible<select aria-label="Cible" [value]="relation.target" (change)="relationChange.emit({index:selectedRelation()!,key:'target',value:val($event)})">@for(e of model().entities;track $index){<option [value]="e.name" [selected]="e.name===relation.target">{{e.name}}</option>}</select></label>
      <label class="check"><input type="checkbox" [checked]="relation.optional" [disabled]="relation.kind==='N:N'" (change)="relationChange.emit({index:selectedRelation()!,key:'optional',value:checked($event)})">Source facultative pour la cible</label>
+     <label class="check"><input type="checkbox" [checked]="relation.sourceRequired===true" (change)="relationChange.emit({index:selectedRelation()!,key:'sourceRequired',value:checked($event)})">Participation source obligatoire (hors SQL initial)</label>
      <button class="danger wide" (click)="removeRelation.emit(selectedRelation()!);selectedRelation.set(null)">Supprimer l’association</button>
     }
     @if(!activeEntity()&&!activeRelation()){<p class="subtle">Sélectionnez un élément du diagramme.</p>}
@@ -96,7 +97,7 @@ export class DiagramComponent{
  readonly model=input.required<ConceptualModel>();readonly layout=input.required<Layout>();
  readonly positionChange=output<{name:string,point:Point}>();readonly resetLayout=output<void>();readonly addEntity=output<void>();readonly addRelation=output<void>();
  readonly rename=output<{index:number,event:Event}>();readonly editForm=output<number>();readonly removeEntity=output<number>();readonly removeRelation=output<number>();
- readonly relationChange=output<{index:number,key:'name'|'source'|'target'|'kind'|'optional',value:string|boolean}>();
+ readonly relationChange=output<{index:number,key:'name'|'source'|'target'|'kind'|'optional'|'sourceRequired',value:string|boolean}>();
  readonly selectedEntity=signal<number|null>(null);readonly selectedRelation=signal<number|null>(null);
  readonly activeEntity=computed(()=>this.selectedEntity()===null?null:this.model().entities[this.selectedEntity()!]??null);
  readonly activeRelation=computed(()=>this.selectedRelation()===null?null:this.model().associations[this.selectedRelation()!]??null);
