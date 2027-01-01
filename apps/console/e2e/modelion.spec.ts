@@ -68,7 +68,7 @@ test('duplicate rename preserves links and dictionary shows provenance and uniqu
  await expect(page.getByRole('status')).toContainText('déjà utilisé');
  await expect(names.first()).toHaveValue('client');
  await names.nth(1).fill('dossier');
- await page.getByLabel('Cardinalité',{exact:true}).selectOption('1:1');
+ await page.getByRole('combobox',{name:'Cardinalité de souscription',exact:true}).selectOption('1:1');
  await page.getByRole('button',{name:'Dictionnaire',exact:true}).click();
  await expect(page.getByRole('columnheader',{name:'Provenance'})).toBeVisible();
  const row=page.getByRole('row').filter({has:page.getByRole('cell',{name:'souscription_id',exact:true})});

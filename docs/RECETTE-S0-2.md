@@ -9,3 +9,5 @@
 | MOD-007 / MOD-ANO-004 | Aller-retour JSON, refus sans écrasement (JSON invalide, modèle invalide, >1 Mio), export SQL et parcours mobile | Chromium |
 | MOD-008 | Build contrôlé, tests, audit, archive exacte et manifeste du commit, SHA-256 | GitHub Actions + contrôle Sentinelle |
 Les quatre anomalies sont corrigées en code, à vérifier sur le candidat ; aucune clôture indépendante prononcée. Limites : modèle en mémoire, pas d'éditeur graphique ni migrations delta, import concurrent protégé par séquence de mutation, pas de stockage ni déploiement. Le dépôt Sentinelle doit apporter le verdict indépendant ; statut NO-GO pour fusion jusqu'à ce verdict.
+
+Rejeu : le premier run S0.2 (53077339868) a confirmé 11/11 moteur, PostgreSQL et 4/5 Chromium. Le cinquième scénario a révélé un nom accessible ambigu sur la cardinalité : libellés accessibles explicites pour les champs d’association, puis nouvelle CI sur le candidat suivant. Artefact non produit en cas d'échec.

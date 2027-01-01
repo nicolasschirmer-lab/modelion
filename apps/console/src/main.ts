@@ -47,10 +47,10 @@ type Tab='model'|'relational'|'dictionary'|'sql';
      </section>
      <section class="section"><div class="section-title"><h2>Associations</h2><button class="primary" (click)="addAssociation()" [disabled]="model().entities.length<2">+ Ajouter une association</button></div>
       @for(relation of model().associations;track $index;let i=$index){
-       <article class="panel relation"><label>Nom<input [value]="relation.name" (input)="setRelation(i,'name',value($event))"></label>
-        <label>Source<select [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
-        <label>Cardinalité<select [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind">{{kind}}</option>}</select></label>
-        <label>Cible<select [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
+       <article class="panel relation"><label>Nom<input [attr.aria-label]="'Nom de l’association '+(i+1)" [value]="relation.name" (input)="setRelation(i,'name',value($event))"></label>
+        <label>Source<select [attr.aria-label]="'Source de '+relation.name" [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
+        <label>Cardinalité<select [attr.aria-label]="'Cardinalité de '+relation.name" [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind">{{kind}}</option>}</select></label>
+        <label>Cible<select [attr.aria-label]="'Cible de '+relation.name" [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
         <label class="check"><input type="checkbox" [checked]="relation.optional" [disabled]="relation.kind==='N:N'" (change)="setRelation(i,'optional',checked($event))"> Source facultative pour la cible</label>
         <button class="danger" (click)="removeRelation(i)">Supprimer</button>
        </article>
