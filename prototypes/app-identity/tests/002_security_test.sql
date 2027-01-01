@@ -18,6 +18,10 @@ DO $$ BEGIN
  RAISE EXCEPTION 'FAIL alias deletion';
  EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
+SELECT app_identity.activate_branding('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',NULL,1,'30000000-0000-4000-8000-000000000001');
+DO $ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM app_identity.active_branding) OR NOT EXISTS(SELECT 1 FROM app_identity.audit_event) THEN RAISE EXCEPTION 'FAIL fixture population'; END IF;
+END $;
 SET LOCAL ROLE identity_test_reader;
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM app_identity.branding_version) THEN RAISE EXCEPTION 'FAIL branding default deny'; END IF;
@@ -32,6 +36,5 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 ROLLBACK;
--- Active branding and audit visibility checks require populated fixtures
--- to become non-vacuous. Positive tenant access, concurrency, audit failure,
+-- Active branding and audit fixtures populated before role switch. Positive tenant access, concurrency, audit failure,
 -- unpublished rollback and trusted adapter remain pending.
