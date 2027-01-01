@@ -1,0 +1,2 @@
+# PV développeur provisoire
+Node 22.16.0, copie locale du prototype eligibility.mjs et eligibility.test.mjs. 10 tests exécutés, 10 réussis, 0 échec, durée 261.999305 ms. Commits source 8be980eaea91ab27993e9676b68d8e7cb23b2f50 et 9e70fba6fa8ef68ea112fa2f74411cd7a29855b8. Pas de vérification indépendante ni CI Node 24, ni PostgreSQL, ni authentification, ni concurrence. Verdict promotion NO_GO. Aucun transfert.
