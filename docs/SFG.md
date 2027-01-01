@@ -13,3 +13,6 @@ Critères S0 : modifier un nom répercute la transformation sans casser les asso
 
 ## Sprint 1 / MOD-009
 Le BA visualise un MCD dérivé du modèle courant : entités, identifiants, attributs et cardinalités. Il déplace les cartes par souris, tactile ou clavier ; peut créer et renommer des entités, ouvrir le formulaire d'attributs et créer/modifier les associations dans l'inspecteur graphique. Le MCD, le diagramme, le MLD, le dictionnaire et le DDL restent synchronisés. Zoom, réorganisation et défilement mobile sont disponibles. La disposition est spécifique à la session ; l'export JSON/SQL reste inchangé.
+
+## MOD-010 — couverture conceptuelle étendue
+L'utilisateur peut sélectionner plusieurs attributs de clé primaire, associer une entité à elle-même et préciser la participation minimale de la source. Le diagramme représente les relations réflexives et les cardinalités ; le SQL produit des FK composites et des contraintes d'unicité de groupe. La participation minimale source est affichée mais non imposée par le SQL initial : avertissement obligatoire. Cette limite reste ouverte pour la recette. Les modèles v1 existants restent compatibles par défaut. Ces règles remplacent les restrictions historiques S0 relatives aux clés simples et aux associations réflexives.
