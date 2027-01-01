@@ -49,13 +49,14 @@ type Tab='model'|'diagram'|'relational'|'dictionary'|'sql';
        }@empty{<p class="empty">Ajoutez une première entité pour démarrer.</p>}
       </div>
      </section>
-     <section class="section"><div class="section-title"><h2>Associations</h2><button class="primary" (click)="addAssociation()" [disabled]="model().entities.length<2">+ Ajouter une association</button></div>
+     <section class="section"><div class="section-title"><h2>Associations</h2><button class="primary" (click)="addAssociation()" [disabled]="model().entities.length<1">+ Ajouter une association</button></div>
       @for(relation of model().associations;track $index;let i=$index){
        <article class="panel relation"><label>Nom<input [attr.aria-label]="'Nom de l’association '+(i+1)" [value]="relation.name" (input)="setRelation(i,'name',value($event))"></label>
         <label>Source<select [attr.aria-label]="'Source de '+relation.name" [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name" [selected]="entity.name===relation.source">{{entity.name}}</option>}</select></label>
         <label>Cardinalité<select [attr.aria-label]="'Cardinalité de '+relation.name" [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind" [selected]="kind===relation.kind">{{kind}}</option>}</select></label>
         <label>Cible<select [attr.aria-label]="'Cible de '+relation.name" [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name" [selected]="entity.name===relation.target">{{entity.name}}</option>}</select></label>
         <label class="check"><input type="checkbox" [checked]="relation.optional" [disabled]="relation.kind==='N:N'" (change)="setRelation(i,'optional',checked($event))"> Source facultative pour la cible</label>
+        <label class="check"><input type="checkbox" [checked]="relation.sourceRequired===true" (change)="setRelation(i,'sourceRequired',checked($event))"> Participation source obligatoire (contrôle hors SQL initial)</label>
         <button class="danger" (click)="removeRelation(i)">Supprimer</button>
        </article>
       }@empty{<p class="empty">Aucune association définie.</p>}
@@ -74,7 +75,7 @@ type Tab='model'|'diagram'|'relational'|'dictionary'|'sql';
      @if(result().compiled;as compiled){<section class="section"><h2>Dictionnaire de données</h2><div class="panel table-wrap"><table><thead><tr><th>Table</th><th>Colonne</th><th>Type</th><th>Obligatoire</th><th>Clé / référence</th><th>Provenance</th></tr></thead><tbody>@for(c of compiled.dictionary;track $index){<tr><td>{{c.table}}</td><td>{{c.name}}</td><td>{{c.sqlType}}</td><td>{{c.required?'Oui':'Non'}}</td><td>{{c.primary?'PK ':''}}{{c.unique?'UQ ':''}}{{c.reference?c.reference.table+'.'+c.reference.column:(!c.primary&&!c.unique?'—':'')}}</td><td>{{c.reference?'Association : '+c.origin:'Attribut MCD'}}</td></tr>}</tbody></table></div></section>}@else{<p class="empty">Corrigez le modèle pour générer le dictionnaire.</p>}
     }
     @case('sql'){
-     @if(result().compiled;as compiled){<section class="section"><div class="section-title"><h2>SQL PostgreSQL</h2><button class="primary" (click)="exportSql()">Télécharger SQL</button></div><p class="hint">Script de création initiale : aucune exécution automatique, suppression ou migration de données existantes.</p><pre>{{compiled.sql}}</pre></section>}@else{<p class="empty">Aucun SQL généré tant que le modèle contient des anomalies.</p>}
+     @if(result().compiled;as compiled){<section class="section"><div class="section-title"><h2>SQL PostgreSQL</h2><button class="primary" (click)="exportSql()">Télécharger SQL</button></div><p class="hint">Script de création initiale : aucune exécution automatique, suppression ou migration de données existantes.</p>@for(warning of compiled.participationWarnings ?? [];track warning){<p role="alert">{{warning}}</p>}<pre>{{compiled.sql}}</pre></section>}@else{<p class="empty">Aucun SQL généré tant que le modèle contient des anomalies.</p>}
     }
    }
   </main>
@@ -128,10 +129,10 @@ class AppComponent {
  addAttribute(i:number){this.change(m=>{const e=m.entities[i];e.attributes.push({name:this.unique('champ',e.attributes.map(a=>a.name)),type:'text',required:false,primary:false});});}
  removeAttribute(i:number,j:number){this.change(m=>m.entities[i].attributes.splice(j,1));}
  setAttribute(i:number,j:number,key:'name'|'type'|'required',v:string|boolean){this.change(m=>{const a=m.entities[i].attributes[j];if(key==='name')a.name=String(v);else if(key==='type')a.type=v as DataType;else a.required=Boolean(v);});}
- setPrimary(i:number,j:number,checked:boolean){this.change(m=>{const attrs=m.entities[i].attributes;if(checked)attrs.forEach(a=>a.primary=false);attrs[j].primary=checked;if(checked)attrs[j].required=true;});}
- addAssociation(){this.change(m=>{if(m.entities.length<2)return;m.associations.push({name:this.unique('association',m.associations.map(r=>r.name)),source:m.entities[0].name,target:m.entities[1].name,kind:'1:N',optional:false});});}
+ setPrimary(i:number,j:number,checked:boolean){this.change(m=>{const attrs=m.entities[i].attributes;attrs[j].primary=checked;if(checked)attrs[j].required=true;});}
+ addAssociation(){this.change(m=>{if(m.entities.length<1)return;m.associations.push({name:this.unique('association',m.associations.map(r=>r.name)),source:m.entities[0].name,target:(m.entities[1]??m.entities[0]).name,kind:'1:N',optional:false});});}
  removeRelation(i:number){this.change(m=>m.associations.splice(i,1));}
- setRelation(i:number,key:'name'|'source'|'target'|'kind'|'optional',v:string|boolean){this.change(m=>{const r=m.associations[i];if(key==='optional')r.optional=Boolean(v);else if(key==='kind'){r.kind=v as RelationKind;if(r.kind==='N:N')r.optional=false;}else r[key]=String(v);});}
+ setRelation(i:number,key:'name'|'source'|'target'|'kind'|'optional'|'sourceRequired',v:string|boolean){this.change(m=>{const r=m.associations[i];if(key==='sourceRequired')r.sourceRequired=Boolean(v);else if(key==='optional')r.optional=Boolean(v);else if(key==='kind'){r.kind=v as RelationKind;if(r.kind==='N:N')r.optional=false;}else r[key]=String(v);});}
  async importModel(e:Event){
    const input=e.target as HTMLInputElement,file=input.files?.[0];if(!file)return;
    input.value='';const sequence=++this.editSequence;this.message.set('Import en cours…');
