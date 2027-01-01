@@ -57,6 +57,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diagram-review-${{ github.sha }}
+          path: apps/console/test-results/visual/
+          if-no-files-found: error
+          retention-days: 30
       - name: Package exact tested static build
         run: |
           mkdir -p candidate

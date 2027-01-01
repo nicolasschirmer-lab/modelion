@@ -3,11 +3,15 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import {compileModel, validateModel, sampleModel, DATA_TYPES, RELATION_KINDS, ModelValidationError} from '../../../src/model';
 import type {ConceptualModel,DataType,RelationKind} from '../../../src/model';
 import {renameEntity as renameModelEntity,removeEntity as removeModelEntity} from '../../../src/editor';
+import {reconcileLayout,moveNode} from '../../../src/diagram';
+import type {Point} from '../../../src/diagram';
+import {DiagramComponent} from './diagram.component';
 
-type Tab='model'|'relational'|'dictionary'|'sql';
+type Tab='model'|'diagram'|'relational'|'dictionary'|'sql';
 @Component({
  selector:'modelion-root',
  standalone:true,
+ imports:[DiagramComponent],
  template:`
   <header class="topbar"><div class="brand">MODELION<span>Modélisation de données</span></div><div class="actions">
    <label class="button secondary import">Importer JSON<input type="file" accept=".json,application/json" (change)="importModel($event)"></label>
@@ -29,12 +33,12 @@ type Tab='model'|'relational'|'dictionary'|'sql';
       <div class="entities">
        @for(entity of model().entities;track $index;let i=$index){
         <article class="panel">
-         <div class="entity-title"><label>Nom de l’entité<input [value]="entity.name" (input)="renameEntity(i,$event)" autocomplete="off"></label><button class="danger" (click)="removeEntity(i)" [attr.aria-label]="'Supprimer entité '+entity.name">Supprimer</button></div>
+         <div class="entity-title"><label>Nom de l’entité<input data-entity-field [value]="entity.name" (input)="renameEntity(i,$event)" autocomplete="off"></label><button class="danger" (click)="removeEntity(i)" [attr.aria-label]="'Supprimer entité '+entity.name">Supprimer</button></div>
          <div class="attribute-grid labels"><span>Attribut</span><span>Type</span><span>Oblig.</span><span>Clé</span><span></span></div>
          @for(attribute of entity.attributes;track $index;let j=$index){
           <div class="attribute-grid">
            <input [value]="attribute.name" (input)="setAttribute(i,j,'name',value($event))" [attr.aria-label]="'Nom attribut '+(j+1)+' de '+entity.name">
-           <select [value]="attribute.type" (change)="setAttribute(i,j,'type',value($event))" [attr.aria-label]="'Type attribut '+attribute.name">@for(type of types;track type){<option [value]="type">{{type}}</option>}</select>
+           <select [value]="attribute.type" (change)="setAttribute(i,j,'type',value($event))" [attr.aria-label]="'Type attribut '+attribute.name">@for(type of types;track type){<option [value]="type" [selected]="type===attribute.type">{{type}}</option>}</select>
            <input type="checkbox" [checked]="attribute.required" [disabled]="attribute.primary" (change)="setAttribute(i,j,'required',checked($event))" [attr.aria-label]="'Obligatoire '+attribute.name">
            <input type="checkbox" [checked]="attribute.primary" (change)="setPrimary(i,j,checked($event))" [attr.aria-label]="'Clé primaire '+attribute.name">
            <button class="icon-button" (click)="removeAttribute(i,j)" [attr.aria-label]="'Supprimer attribut '+attribute.name">×</button>
@@ -45,18 +49,22 @@ type Tab='model'|'relational'|'dictionary'|'sql';
        }@empty{<p class="empty">Ajoutez une première entité pour démarrer.</p>}
       </div>
      </section>
-     <section class="section"><div class="section-title"><h2>Associations</h2><button class="primary" (click)="addAssociation()" [disabled]="model().entities.length<2">+ Ajouter une association</button></div>
+     <section class="section"><div class="section-title"><h2>Associations</h2><button class="primary" (click)="addAssociation()" [disabled]="model().entities.length<1">+ Ajouter une association</button></div>
       @for(relation of model().associations;track $index;let i=$index){
        <article class="panel relation"><label>Nom<input [attr.aria-label]="'Nom de l’association '+(i+1)" [value]="relation.name" (input)="setRelation(i,'name',value($event))"></label>
-        <label>Source<select [attr.aria-label]="'Source de '+relation.name" [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
-        <label>Cardinalité<select [attr.aria-label]="'Cardinalité de '+relation.name" [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind">{{kind}}</option>}</select></label>
-        <label>Cible<select [attr.aria-label]="'Cible de '+relation.name" [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name">{{entity.name}}</option>}</select></label>
+        <label>Source<select [attr.aria-label]="'Source de '+relation.name" [value]="relation.source" (change)="setRelation(i,'source',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name" [selected]="entity.name===relation.source">{{entity.name}}</option>}</select></label>
+        <label>Cardinalité<select [attr.aria-label]="'Cardinalité de '+relation.name" [value]="relation.kind" (change)="setRelation(i,'kind',value($event))">@for(kind of kinds;track kind){<option [value]="kind" [selected]="kind===relation.kind">{{kind}}</option>}</select></label>
+        <label>Cible<select [attr.aria-label]="'Cible de '+relation.name" [value]="relation.target" (change)="setRelation(i,'target',value($event))">@for(entity of model().entities;track $index){<option [value]="entity.name" [selected]="entity.name===relation.target">{{entity.name}}</option>}</select></label>
         <label class="check"><input type="checkbox" [checked]="relation.optional" [disabled]="relation.kind==='N:N'" (change)="setRelation(i,'optional',checked($event))"> Source facultative pour la cible</label>
+        <label class="check"><input type="checkbox" [checked]="relation.sourceRequired===true" (change)="setRelation(i,'sourceRequired',checked($event))"> Participation source obligatoire (contrôle hors SQL initial)</label>
         <button class="danger" (click)="removeRelation(i)">Supprimer</button>
        </article>
       }@empty{<p class="empty">Aucune association définie.</p>}
       <p class="hint">Pour 1:N et 1:1, la clé étrangère est portée par la cible. Une association N:N génère une table de jointure.</p>
      </section>
+    }
+    @case('diagram'){
+     <modelion-diagram [model]="model()" [layout]="layout()" (positionChange)="moveEntity($event.name,$event.point)" (resetLayout)="organizeDiagram()" (addEntity)="addEntity()" (addRelation)="addAssociation()" (rename)="renameEntity($event.index,$event.event)" (editForm)="editEntityForm($event)" (removeEntity)="removeEntity($event)" (removeRelation)="removeRelation($event)" (relationChange)="setRelation($event.index,$event.key,$event.value)"/>
     }
     @case('relational'){
      @if(result().compiled;as compiled){<section class="section"><h2>Tables dérivées (MLD / MPD)</h2><div class="entities">@for(table of compiled.tables;track table.name){<article class="panel"><h3>{{table.name}}</h3><div class="table-wrap"><table><thead><tr><th>Colonne</th><th>Type SQL</th><th>Clés</th></tr></thead><tbody>
@@ -67,7 +75,7 @@ type Tab='model'|'relational'|'dictionary'|'sql';
      @if(result().compiled;as compiled){<section class="section"><h2>Dictionnaire de données</h2><div class="panel table-wrap"><table><thead><tr><th>Table</th><th>Colonne</th><th>Type</th><th>Obligatoire</th><th>Clé / référence</th><th>Provenance</th></tr></thead><tbody>@for(c of compiled.dictionary;track $index){<tr><td>{{c.table}}</td><td>{{c.name}}</td><td>{{c.sqlType}}</td><td>{{c.required?'Oui':'Non'}}</td><td>{{c.primary?'PK ':''}}{{c.unique?'UQ ':''}}{{c.reference?c.reference.table+'.'+c.reference.column:(!c.primary&&!c.unique?'—':'')}}</td><td>{{c.reference?'Association : '+c.origin:'Attribut MCD'}}</td></tr>}</tbody></table></div></section>}@else{<p class="empty">Corrigez le modèle pour générer le dictionnaire.</p>}
     }
     @case('sql'){
-     @if(result().compiled;as compiled){<section class="section"><div class="section-title"><h2>SQL PostgreSQL</h2><button class="primary" (click)="exportSql()">Télécharger SQL</button></div><p class="hint">Script de création initiale : aucune exécution automatique, suppression ou migration de données existantes.</p><pre>{{compiled.sql}}</pre></section>}@else{<p class="empty">Aucun SQL généré tant que le modèle contient des anomalies.</p>}
+     @if(result().compiled;as compiled){<section class="section"><div class="section-title"><h2>SQL PostgreSQL</h2><button class="primary" (click)="exportSql()">Télécharger SQL</button></div><p class="hint">Script de création initiale : aucune exécution automatique, suppression ou migration de données existantes.</p>@for(warning of compiled.participationWarnings ?? [];track warning){<p role="alert">{{warning}}</p>}<pre>{{compiled.sql}}</pre></section>}@else{<p class="empty">Aucun SQL généré tant que le modèle contient des anomalies.</p>}
     }
    }
   </main>
@@ -96,13 +104,14 @@ type Tab='model'|'relational'|'dictionary'|'sql';
 })
 class AppComponent {
  readonly model=signal<ConceptualModel>(sampleModel());
+ readonly layout=signal(reconcileLayout(this.model()));
  readonly tab=signal<Tab>('model');
  readonly message=signal('');
  private editSequence=0;
- private replaceModel(model:ConceptualModel){this.editSequence++;this.model.set(model);this.message.set('');}
+ private replaceModel(model:ConceptualModel,rename?:{from:string,to:string},reset=false){this.editSequence++;this.layout.set(reconcileLayout(model,reset?new Map():this.layout(),rename));this.model.set(model);this.message.set('');}
  readonly types=DATA_TYPES;
  readonly kinds=RELATION_KINDS;
- readonly tabs:{id:Tab,label:string}[]=[{id:'model',label:'MCD'},{id:'relational',label:'MLD / MPD'},{id:'dictionary',label:'Dictionnaire'},{id:'sql',label:'SQL PostgreSQL'}];
+ readonly tabs:{id:Tab,label:string}[]=[{id:'model',label:'MCD'},{id:'diagram',label:'Diagramme'},{id:'relational',label:'MLD / MPD'},{id:'dictionary',label:'Dictionnaire'},{id:'sql',label:'SQL PostgreSQL'}];
  readonly result=computed(()=>{
    try{return{compiled:compileModel(this.model()),issues:[]};}
    catch(e){return{compiled:null,issues:e instanceof ModelValidationError?e.issues:[{path:'model',message:'Erreur de compilation du modèle.'}]};}
@@ -111,16 +120,19 @@ class AppComponent {
  checked(e:Event){return (e.target as HTMLInputElement).checked;}
  private change(fn:(m:ConceptualModel)=>void){const m=structuredClone(this.model());fn(m);this.replaceModel(m);}
  private unique(base:string,names:string[]){let i=1;while(names.includes(base+'_'+i))i++;return base+'_'+i;}
+ moveEntity(name:string,point:Point){this.layout.set(moveNode(this.layout(),name,point));}
+ organizeDiagram(){this.layout.set(reconcileLayout(this.model()));}
+ editEntityForm(index:number){this.tab.set('model');requestAnimationFrame(()=>{const input=document.querySelectorAll<HTMLInputElement>('input[data-entity-field]')[index];input?.focus();input?.scrollIntoView({block:'center',behavior:'smooth'});});}
  addEntity(){this.change(m=>m.entities.push({name:this.unique('entite',m.entities.map(e=>e.name)),attributes:[{name:'id',type:'uuid',required:true,primary:true}]}));}
- renameEntity(i:number,event:Event){const input=event.target as HTMLInputElement;try{this.replaceModel(renameModelEntity(this.model(),i,input.value));}catch(e){input.value=this.model().entities[i].name;this.message.set(e instanceof Error?e.message:'Renommage refusé.');}}
+ renameEntity(i:number,event:Event){const input=event.target as HTMLInputElement;try{const old=this.model().entities[i].name;this.replaceModel(renameModelEntity(this.model(),i,input.value),{from:old,to:input.value});}catch(e){input.value=this.model().entities[i].name;this.message.set(e instanceof Error?e.message:'Renommage refusé.');}}
  removeEntity(i:number){const r=removeModelEntity(this.model(),i);this.replaceModel(r.model);this.message.set('Entité supprimée'+(r.removedAssociations?' avec '+r.removedAssociations+' association(s) liée(s).':'.'));}
  addAttribute(i:number){this.change(m=>{const e=m.entities[i];e.attributes.push({name:this.unique('champ',e.attributes.map(a=>a.name)),type:'text',required:false,primary:false});});}
  removeAttribute(i:number,j:number){this.change(m=>m.entities[i].attributes.splice(j,1));}
  setAttribute(i:number,j:number,key:'name'|'type'|'required',v:string|boolean){this.change(m=>{const a=m.entities[i].attributes[j];if(key==='name')a.name=String(v);else if(key==='type')a.type=v as DataType;else a.required=Boolean(v);});}
- setPrimary(i:number,j:number,checked:boolean){this.change(m=>{const attrs=m.entities[i].attributes;if(checked)attrs.forEach(a=>a.primary=false);attrs[j].primary=checked;if(checked)attrs[j].required=true;});}
- addAssociation(){this.change(m=>{if(m.entities.length<2)return;m.associations.push({name:this.unique('association',m.associations.map(r=>r.name)),source:m.entities[0].name,target:m.entities[1].name,kind:'1:N',optional:false});});}
+ setPrimary(i:number,j:number,checked:boolean){this.change(m=>{const attrs=m.entities[i].attributes;attrs[j].primary=checked;if(checked)attrs[j].required=true;});}
+ addAssociation(){this.change(m=>{if(m.entities.length<1)return;m.associations.push({name:this.unique('association',m.associations.map(r=>r.name)),source:m.entities[0].name,target:(m.entities[1]??m.entities[0]).name,kind:'1:N',optional:false});});}
  removeRelation(i:number){this.change(m=>m.associations.splice(i,1));}
- setRelation(i:number,key:'name'|'source'|'target'|'kind'|'optional',v:string|boolean){this.change(m=>{const r=m.associations[i];if(key==='optional')r.optional=Boolean(v);else if(key==='kind'){r.kind=v as RelationKind;if(r.kind==='N:N')r.optional=false;}else r[key]=String(v);});}
+ setRelation(i:number,key:'name'|'source'|'target'|'kind'|'optional'|'sourceRequired',v:string|boolean){this.change(m=>{const r=m.associations[i];if(key==='sourceRequired')r.sourceRequired=Boolean(v);else if(key==='optional')r.optional=Boolean(v);else if(key==='kind'){r.kind=v as RelationKind;if(r.kind==='N:N')r.optional=false;}else r[key]=String(v);});}
  async importModel(e:Event){
    const input=e.target as HTMLInputElement,file=input.files?.[0];if(!file)return;
    input.value='';const sequence=++this.editSequence;this.message.set('Import en cours…');
@@ -128,7 +140,7 @@ class AppComponent {
    try{
     const model=validateModel(JSON.parse(await file.text()));compileModel(model);
     if(sequence!==this.editSequence)return;
-    this.replaceModel(model);this.tab.set('model');this.message.set('Modèle importé.');
+    this.replaceModel(model,undefined,true);this.tab.set('model');this.message.set('Modèle importé.');
    }catch(error){
     if(sequence!==this.editSequence)return;
     this.message.set(error instanceof ModelValidationError?'Import refusé : '+error.issues[0]?.message+' Le modèle a été conservé.':'Import refusé : JSON invalide. Le modèle a été conservé.');

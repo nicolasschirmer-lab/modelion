@@ -8,6 +8,8 @@ export type Association={
   name:string;source:string;target:string;kind:RelationKind;
   /** If true, a target may exist without a source; applicable to 1:N and 1:1. */
   optional:boolean;
+  /** Minimum participation of the source; enforced by application validation, not initial DDL. */
+  sourceRequired?:boolean;
 };
 export type ConceptualModel={version:1,entities:Entity[],associations:Association[]};
 export type Column={
@@ -15,8 +17,8 @@ export type Column={
  reference?:{table:string,column:string};unique?:boolean;origin:string;
 };
 export type Table={name:string,columns:Column[]};
-export type ForeignKey={name:string,table:string,column:string,targetTable:string,targetColumn:string};
-export type Compilation={tables:Table[],foreignKeys:ForeignKey[],sql:string,dictionary:({table:string}&Column)[]};
+export type ForeignKey={name:string,table:string,column:string,targetTable:string,targetColumn:string;columns?:string[];targetColumns?:string[]};
+export type Compilation={tables:Table[],foreignKeys:ForeignKey[],sql:string,dictionary:({table:string}&Column)[];participationWarnings?:string[]};
 export type ModelIssue={path:string,message:string};
 
 export class ModelValidationError extends Error {
@@ -64,7 +66,7 @@ export function validateModel(input:unknown):ConceptualModel {
    if(a.primary&&!a.required)issue(p+'.required','La clé primaire doit être obligatoire.');
    attributes.push({name:a.name,type:a.type,required:a.required,primary:a.primary});
   }
-  if(attributes.filter(a=>a.primary).length!==1)issue(path+'.attributes','Une seule clé primaire obligatoire par entité dans ce premier incrément.');
+  if(attributes.filter(a=>a.primary).length<1)issue(path+'.attributes','Au moins une clé primaire obligatoire par entité.');
   entities.set(e.name,{name:e.name,attributes});
  }
  const relations:Association[]=[],relationNames=new Set<string>();
@@ -73,12 +75,12 @@ export function validateModel(input:unknown):ConceptualModel {
   if(!object(r)||!ident(r.name)||!ident(r.source)||!ident(r.target)||!oneOf(RELATION_KINDS,r.kind)||typeof r.optional!=='boolean'){
    issue(path,'Association invalide : nom, source, cible, cardinalité et optionalité requis.');continue;
   }
+  if(r.sourceRequired!==undefined&&typeof r.sourceRequired!=='boolean'){issue(path+'.sourceRequired','Participation source : booléen requis.');continue;}
   if(relationNames.has(r.name)){issue(path+'.name','Nom d’association déjà utilisé.');continue;}
   relationNames.add(r.name);
   if(!entities.has(r.source)||!entities.has(r.target)){issue(path,'Entité source ou cible inexistante.');continue;}
-  if(r.source===r.target){issue(path,'Association réflexive non prise en charge dans cet incrément.');continue;}
   if(r.kind==='N:N'&&r.optional){issue(path+'.optional','L’optionalité de la cible ne s’applique pas à une association N:N.');continue;}
-  relations.push({name:r.name,source:r.source,target:r.target,kind:r.kind,optional:r.optional});
+  relations.push({name:r.name,source:r.source,target:r.target,kind:r.kind,optional:r.optional,...(r.sourceRequired===undefined?{}:{sourceRequired:r.sourceRequired})});
  }
  if(issues.length)throw new ModelValidationError(issues);
  return {version:1,entities:[...entities.values()],associations:relations};
@@ -90,26 +92,32 @@ export function compileModel(input:unknown):Compilation{
  const issues:ModelIssue[]=[];
  const tables=new Map<string,Table>();
  const foreignKeys:ForeignKey[]=[];
- const attributes=new Map(model.entities.map(e=>[e.name,e.attributes.find(a=>a.primary)!]));
+ const compositeUnique:{table:string;columns:string[]}[]=[];
+ const attributes=new Map(model.entities.map(e=>[e.name,e.attributes.filter(a=>a.primary)]));
  for(const e of [...model.entities].sort((a,b)=>cmp(a.name,b.name))){
   tables.set(e.name,{name:e.name,columns:e.attributes.map(a=>({...a,sqlType:sqlTypes[a.type],origin:'attribute'}))});
  }
- const addForeign=(table:Table,name:string,primary:Attribute,target:string,required:boolean,pk:boolean,unique:boolean,relation:string,constraint:string)=>{
+ const addForeign=(table:Table,prefix:string,keys:Attribute[],target:string,required:boolean,pk:boolean,unique:boolean,relation:string,constraint:string)=>{
+ const columns=keys.map(k=>prefix+'_'+k.name);
+ for(const [i,primary] of keys.entries()){
+ const name=columns[i];
   if(!ident(name)||!ident(constraint)||systemColumns.has(name)||table.columns.some(c=>c.name===name)){
    issues.push({path:'associations.'+relation,message:'Nom de colonne ou contrainte généré trop long ou en collision : '+name});return;
   }
-  table.columns.push({name,type:primary.type,sqlType:sqlTypes[primary.type],required,primary:pk,unique,reference:{table:target,column:primary.name},origin:relation});
-  foreignKeys.push({name:constraint,table:table.name,column:name,targetTable:target,targetColumn:primary.name});
+  table.columns.push({name,type:primary.type,sqlType:sqlTypes[primary.type],required,primary:pk,unique:unique&&keys.length===1,reference:{table:target,column:primary.name},origin:relation});
+ }
+ foreignKeys.push({name:constraint,table:table.name,column:columns[0],targetTable:target,targetColumn:keys[0].name,...(keys.length>1?{columns,targetColumns:keys.map(k=>k.name)}:{})});
+ if(unique&&keys.length>1) compositeUnique.push({table:table.name,columns});
  };
  for(const r of [...model.associations].sort((a,b)=>cmp(a.name,b.name))){
   const src=attributes.get(r.source)!,dst=attributes.get(r.target)!;
   if(r.kind==='N:N'){
    if(tables.has(r.name)){issues.push({path:'associations.'+r.name,message:'Table de jointure en collision avec une entité.'});continue;}
    const table:Table={name:r.name,columns:[]};tables.set(table.name,table);
-   addForeign(table,r.source+'_'+src.name,src,r.source,true,true,false,r.name,r.name+'_source_fk');
-   addForeign(table,r.target+'_'+dst.name,dst,r.target,true,true,false,r.name,r.name+'_target_fk');
+   addForeign(table,(r.source===r.target?'source':r.source),src,r.source,true,true,false,r.name,r.name+'_source_fk');
+   addForeign(table,(r.source===r.target?'target':r.target),dst,r.target,true,true,false,r.name,r.name+'_target_fk');
   }else{
-   addForeign(tables.get(r.target)!,r.name+'_'+src.name,src,r.source,!r.optional,false,r.kind==='1:1',r.name,r.name+'_fk');
+   addForeign(tables.get(r.target)!,r.name,src,r.source,!r.optional,false,r.kind==='1:1',r.name,r.name+'_fk');
   }
  }
  if(issues.length)throw new ModelValidationError(issues);
@@ -117,14 +125,16 @@ export function compileModel(input:unknown):Compilation{
  const lines=['BEGIN;',''];
  for(const table of ordered){
   const definitions=table.columns.map(c=>'  '+q(c.name)+' '+c.sqlType+(c.required?' NOT NULL':'')+(c.unique?' UNIQUE':''));
+  for(const u of compositeUnique.filter(u=>u.table===table.name))definitions.push('  UNIQUE ('+u.columns.map(q).join(', ')+')');
   definitions.push('  PRIMARY KEY ('+table.columns.filter(c=>c.primary).map(c=>q(c.name)).join(', ')+')');
   lines.push('CREATE TABLE '+q(table.name)+' (\n'+definitions.join(',\n')+'\n);','');
  }
  for(const fk of foreignKeys){
-  lines.push('ALTER TABLE '+q(fk.table)+' ADD CONSTRAINT '+q(fk.name)+' FOREIGN KEY ('+q(fk.column)+') REFERENCES '+q(fk.targetTable)+' ('+q(fk.targetColumn)+') ON DELETE RESTRICT;');
+  lines.push('ALTER TABLE '+q(fk.table)+' ADD CONSTRAINT '+q(fk.name)+' FOREIGN KEY ('+(fk.columns??[fk.column]).map(q).join(', ')+') REFERENCES '+q(fk.targetTable)+' ('+(fk.targetColumns??[fk.targetColumn]).map(q).join(', ')+')'+(fk.columns?' MATCH FULL':'')+' ON DELETE RESTRICT;');
  }
  lines.push('','COMMIT;','');
- return {tables:ordered,foreignKeys,sql:lines.join('\n'),dictionary:ordered.flatMap(t=>t.columns.map(c=>({table:t.name,...c})))};
+ const participationWarnings=model.associations.filter(r=>r.sourceRequired).map(r=>r.name+': participation source obligatoire à contrôler hors DDL initial.');
+ return {tables:ordered,foreignKeys,...(participationWarnings.length?{participationWarnings}:{}),sql:lines.join('\n'),dictionary:ordered.flatMap(t=>t.columns.map(c=>({table:t.name,...c})))};
 }
 
 export function sampleModel():ConceptualModel{
