@@ -25,7 +25,7 @@
       "title": "Console Angular de modélisation",
       "priority": "P0",
       "roadmapSprint": 0,
-      "status": "Développé en branche — qualification en attente",
+      "status": "Renforcé en S0.2 — qualification en attente",
       "criteria": "Éditer entités, attributs et associations ; interface responsive.",
       "parent": "MOD-EPIC-001"
     },
@@ -34,7 +34,7 @@
       "title": "Moteur MCD et validation",
       "priority": "P0",
       "roadmapSprint": 0,
-      "status": "Développé en branche — qualification en attente",
+      "status": "Renforcé en S0.2 — qualification en attente",
       "criteria": "Refuser entités, clés, associations et identifiants incohérents.",
       "parent": "MOD-EPIC-001"
     },
@@ -52,7 +52,7 @@
       "title": "Générer le MPD PostgreSQL initial",
       "priority": "P0",
       "roadmapSprint": 0,
-      "status": "Développé en branche — qualification en attente",
+      "status": "Renforcé en S0.2 — qualification en attente",
       "criteria": "DDL transactionnel non destructif, contraintes testées sur PostgreSQL.",
       "parent": "MOD-EPIC-001"
     },
@@ -61,7 +61,7 @@
       "title": "Dictionnaire de données",
       "priority": "P1",
       "roadmapSprint": 0,
-      "status": "Développé en branche — qualification en attente",
+      "status": "Renforcé en S0.2 — qualification en attente",
       "criteria": "Afficher table, colonne, type, PK, nullabilité, provenance.",
       "parent": "MOD-EPIC-001"
     },
@@ -70,7 +70,7 @@
       "title": "Importer et exporter JSON et SQL",
       "priority": "P1",
       "roadmapSprint": 0,
-      "status": "Développé en branche — qualification en attente",
+      "status": "Renforcé en S0.2 — qualification en attente",
       "criteria": "Format versionné, validation et exports locaux sans SQL invalide.",
       "parent": "MOD-EPIC-001"
     },
@@ -80,7 +80,7 @@
       "priority": "P0",
       "roadmapSprint": 0,
       "status": "Contrôles configurés — qualification indépendante à réaliser",
-      "criteria": "Tests, preuves versionnées, revue indépendante avant fusion.",
+      "criteria": "Tests et preuves versionnées, artefact INT et manifeste SHA-256, revue indépendante avant fusion.",
       "parent": "MOD-EPIC-001"
     },
     {
@@ -136,6 +136,42 @@
       "status": "À réaliser — proposition technique",
       "criteria": "Décision explicite propriétaire, conformité et préparation publication.",
       "parent": "MOD-EPIC-001"
+    },
+    {
+      "ref": "MOD-ANO-001",
+      "title": "Renommage ambigu et perte possible de référence",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Refus atomique d’un doublon ; conservation des liens et compte des suppressions.",
+      "parent": "MOD-002"
+    },
+    {
+      "ref": "MOD-ANO-002",
+      "title": "Validation incomplète des identifiants PostgreSQL",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Refuser colonnes système et fins de ligne ; vérifier le SQL réel.",
+      "parent": "MOD-003"
+    },
+    {
+      "ref": "MOD-ANO-003",
+      "title": "Provenance et unicité non affichées au dictionnaire",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Rendre provenance MCD/association et UQ visibles.",
+      "parent": "MOD-006"
+    },
+    {
+      "ref": "MOD-ANO-004",
+      "title": "Recette et robustesse insuffisantes des imports JSON",
+      "priority": "P1",
+      "roadmapSprint": 0,
+      "status": "Corrigée en branche — vérification indépendante en attente",
+      "criteria": "Round trip, rejets sans perte, taille bornée et protection contre lectures obsolètes.",
+      "parent": "MOD-007"
     }
   ]
 }

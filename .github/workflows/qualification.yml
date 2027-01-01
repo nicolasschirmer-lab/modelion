@@ -39,6 +39,7 @@ jobs:
       - if: always()
         run: docker rm -f modelion-ci || true
   console:
+    needs: [engine, postgres]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -55,3 +56,18 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+      - name: Package exact tested static build
+        run: |
+          mkdir -p candidate
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C dist/console/browser -cf - . | gzip -n > candidate/modelion-console.tar.gz
+          cd candidate
+          sha256sum modelion-console.tar.gz > SHA256SUMS
+          node -e 'const fs=require("node:fs");const cp=require("node:child_process");const commit=cp.execSync("git rev-parse HEAD",{encoding:"utf8"}).trim();const digest=fs.readFileSync("SHA256SUMS","utf8").split(" ")[0];fs.writeFileSync("manifest.json",JSON.stringify({name:"modelion-console",commit,sha256:digest,environment:"INT",qualification:"candidate-not-approved"},null,2)+"\n");'
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modelion-console-${{ github.sha }}
+          path: apps/console/candidate/
+          if-no-files-found: error
+          retention-days: 30

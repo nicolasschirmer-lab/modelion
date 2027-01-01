@@ -1,7 +1,8 @@
 import { Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {compileModel, validateModel, sampleModel, DATA_TYPES, RELATION_KINDS, ModelValidationError} from '../../../src/model';
-import type {ConceptualModel,DataType,RelationKind,Attribute,Association} from '../../../src/model';
+import type {ConceptualModel,DataType,RelationKind} from '../../../src/model';
+import {renameEntity as renameModelEntity,removeEntity as removeModelEntity} from '../../../src/editor';
 
 type Tab='model'|'relational'|'dictionary'|'sql';
 @Component({
@@ -28,7 +29,7 @@ type Tab='model'|'relational'|'dictionary'|'sql';
       <div class="entities">
        @for(entity of model().entities;track $index;let i=$index){
         <article class="panel">
-         <div class="entity-title"><label>Nom de l’entité<input [value]="entity.name" (input)="renameEntity(i,value($event))" autocomplete="off"></label><button class="danger" (click)="removeEntity(i)" [attr.aria-label]="'Supprimer entité '+entity.name">Supprimer</button></div>
+         <div class="entity-title"><label>Nom de l’entité<input [value]="entity.name" (input)="renameEntity(i,$event)" autocomplete="off"></label><button class="danger" (click)="removeEntity(i)" [attr.aria-label]="'Supprimer entité '+entity.name">Supprimer</button></div>
          <div class="attribute-grid labels"><span>Attribut</span><span>Type</span><span>Oblig.</span><span>Clé</span><span></span></div>
          @for(attribute of entity.attributes;track $index;let j=$index){
           <div class="attribute-grid">
@@ -63,7 +64,7 @@ type Tab='model'|'relational'|'dictionary'|'sql';
      </tbody></table></div></article>}</div><h2>Clés étrangères</h2><ul class="relations-list">@for(fk of compiled.foreignKeys;track $index){<li>{{fk.table}}.{{fk.column}} → {{fk.targetTable}}.{{fk.targetColumn}}</li>}</ul></section>}@else{<p class="empty">Corrigez le modèle pour générer les tables.</p>}
     }
     @case('dictionary'){
-     @if(result().compiled;as compiled){<section class="section"><h2>Dictionnaire de données</h2><div class="panel table-wrap"><table><thead><tr><th>Table</th><th>Colonne</th><th>Type</th><th>Obligatoire</th><th>Clé / référence</th></tr></thead><tbody>@for(c of compiled.dictionary;track $index){<tr><td>{{c.table}}</td><td>{{c.name}}</td><td>{{c.sqlType}}</td><td>{{c.required?'Oui':'Non'}}</td><td>{{c.primary?'PK ':''}}{{c.reference?c.reference.table+'.'+c.reference.column:'—'}}</td></tr>}</tbody></table></div></section>}@else{<p class="empty">Corrigez le modèle pour générer le dictionnaire.</p>}
+     @if(result().compiled;as compiled){<section class="section"><h2>Dictionnaire de données</h2><div class="panel table-wrap"><table><thead><tr><th>Table</th><th>Colonne</th><th>Type</th><th>Obligatoire</th><th>Clé / référence</th><th>Provenance</th></tr></thead><tbody>@for(c of compiled.dictionary;track $index){<tr><td>{{c.table}}</td><td>{{c.name}}</td><td>{{c.sqlType}}</td><td>{{c.required?'Oui':'Non'}}</td><td>{{c.primary?'PK ':''}}{{c.unique?'UQ ':''}}{{c.reference?c.reference.table+'.'+c.reference.column:(!c.primary&&!c.unique?'—':'')}}</td><td>{{c.reference?'Association : '+c.origin:'Attribut MCD'}}</td></tr>}</tbody></table></div></section>}@else{<p class="empty">Corrigez le modèle pour générer le dictionnaire.</p>}
     }
     @case('sql'){
      @if(result().compiled;as compiled){<section class="section"><div class="section-title"><h2>SQL PostgreSQL</h2><button class="primary" (click)="exportSql()">Télécharger SQL</button></div><p class="hint">Script de création initiale : aucune exécution automatique, suppression ou migration de données existantes.</p><pre>{{compiled.sql}}</pre></section>}@else{<p class="empty">Aucun SQL généré tant que le modèle contient des anomalies.</p>}
@@ -97,6 +98,8 @@ class AppComponent {
  readonly model=signal<ConceptualModel>(sampleModel());
  readonly tab=signal<Tab>('model');
  readonly message=signal('');
+ private editSequence=0;
+ private replaceModel(model:ConceptualModel){this.editSequence++;this.model.set(model);this.message.set('');}
  readonly types=DATA_TYPES;
  readonly kinds=RELATION_KINDS;
  readonly tabs:{id:Tab,label:string}[]=[{id:'model',label:'MCD'},{id:'relational',label:'MLD / MPD'},{id:'dictionary',label:'Dictionnaire'},{id:'sql',label:'SQL PostgreSQL'}];
@@ -106,11 +109,11 @@ class AppComponent {
  });
  value(e:Event){return (e.target as HTMLInputElement|HTMLSelectElement).value;}
  checked(e:Event){return (e.target as HTMLInputElement).checked;}
- private change(fn:(m:ConceptualModel)=>void){const m=structuredClone(this.model());fn(m);this.model.set(m);this.message.set('');}
+ private change(fn:(m:ConceptualModel)=>void){const m=structuredClone(this.model());fn(m);this.replaceModel(m);}
  private unique(base:string,names:string[]){let i=1;while(names.includes(base+'_'+i))i++;return base+'_'+i;}
  addEntity(){this.change(m=>m.entities.push({name:this.unique('entite',m.entities.map(e=>e.name)),attributes:[{name:'id',type:'uuid',required:true,primary:true}]}));}
- renameEntity(i:number,name:string){this.change(m=>{const e=m.entities[i],old=e.name;e.name=name;for(const r of m.associations){if(r.source===old)r.source=name;if(r.target===old)r.target=name;}});}
- removeEntity(i:number){this.change(m=>{const [e]=m.entities.splice(i,1);m.associations=m.associations.filter(r=>r.source!==e.name&&r.target!==e.name);});}
+ renameEntity(i:number,event:Event){const input=event.target as HTMLInputElement;try{this.replaceModel(renameModelEntity(this.model(),i,input.value));}catch(e){input.value=this.model().entities[i].name;this.message.set(e instanceof Error?e.message:'Renommage refusé.');}}
+ removeEntity(i:number){const r=removeModelEntity(this.model(),i);this.replaceModel(r.model);this.message.set('Entité supprimée'+(r.removedAssociations?' avec '+r.removedAssociations+' association(s) liée(s).':'.'));}
  addAttribute(i:number){this.change(m=>{const e=m.entities[i];e.attributes.push({name:this.unique('champ',e.attributes.map(a=>a.name)),type:'text',required:false,primary:false});});}
  removeAttribute(i:number,j:number){this.change(m=>m.entities[i].attributes.splice(j,1));}
  setAttribute(i:number,j:number,key:'name'|'type'|'required',v:string|boolean){this.change(m=>{const a=m.entities[i].attributes[j];if(key==='name')a.name=String(v);else if(key==='type')a.type=v as DataType;else a.required=Boolean(v);});}
@@ -118,7 +121,19 @@ class AppComponent {
  addAssociation(){this.change(m=>{if(m.entities.length<2)return;m.associations.push({name:this.unique('association',m.associations.map(r=>r.name)),source:m.entities[0].name,target:m.entities[1].name,kind:'1:N',optional:false});});}
  removeRelation(i:number){this.change(m=>m.associations.splice(i,1));}
  setRelation(i:number,key:'name'|'source'|'target'|'kind'|'optional',v:string|boolean){this.change(m=>{const r=m.associations[i];if(key==='optional')r.optional=Boolean(v);else if(key==='kind'){r.kind=v as RelationKind;if(r.kind==='N:N')r.optional=false;}else r[key]=String(v);});}
- async importModel(e:Event){const input=e.target as HTMLInputElement,file=input.files?.[0];if(!file)return;try{if(file.size>1024*1024)throw Error('Fichier trop volumineux');const model=validateModel(JSON.parse(await file.text()));compileModel(model);this.model.set(model);this.tab.set('model');this.message.set('Modèle importé.');}catch(error){this.message.set(error instanceof ModelValidationError?'Import refusé : '+error.issues[0]?.message:'Import refusé : JSON invalide ou fichier trop volumineux.');}finally{input.value='';}}
+ async importModel(e:Event){
+   const input=e.target as HTMLInputElement,file=input.files?.[0];if(!file)return;
+   input.value='';const sequence=++this.editSequence;this.message.set('Import en cours…');
+   if(file.size>1024*1024){this.message.set('Import refusé : fichier supérieur à 1 Mio. Le modèle a été conservé.');return;}
+   try{
+    const model=validateModel(JSON.parse(await file.text()));compileModel(model);
+    if(sequence!==this.editSequence)return;
+    this.replaceModel(model);this.tab.set('model');this.message.set('Modèle importé.');
+   }catch(error){
+    if(sequence!==this.editSequence)return;
+    this.message.set(error instanceof ModelValidationError?'Import refusé : '+error.issues[0]?.message+' Le modèle a été conservé.':'Import refusé : JSON invalide. Le modèle a été conservé.');
+   }
+ }
  private download(name:string,content:string,type:string){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  exportJson(){if(this.result().compiled)this.download('modelion.json',JSON.stringify(this.model(),null,2)+'\n','application/json');}
  exportSql(){const r=this.result().compiled;if(r)this.download('modelion.sql',r.sql,'text/plain');}

@@ -6,3 +6,6 @@ Navigateur → console Angular/TypeScript → moteur pur TypeScript → modèle 
 CI : tests moteur, base PostgreSQL 17 éphémère, build et tests Chromium. Ces contrôles ne remplacent pas la qualification indépendante.
 ## Cible progressive
 MODELION est une brique autonome du portefeuille BA Banking Assistant. BA suit exigences, PBI, anomalies et preuves ; Sentinelle qualifie les versions, Maestro pourra orchestrer les tâches, Argos tracer la provenance, CITADEL fournir identité et isolation lorsque le stockage partagé sera nécessaire. Aucun de ces raccordements n'est implémenté dans S0. API et persistance à concevoir avec ADR, contrats, sécurité et tests d'isolation ; pas de duplication des socles communs.
+
+## Trajectoire des environnements (incrément S0.2)
+DEV et INT opérationnels pour le candidat observé. INT construit, teste et archive une console statique traçable (SHA du commit, somme SHA-256), réutilisable en future REC conformément au [livret transverse BA](https://github.com/nicolasschirmer-lab/BaBanking/blob/e31e7ff92f1f216da9b1ce43dad345a7ecc9409e/docs/architecture/LIVRET-ENVIRONNEMENTS-DEPLOIEMENT.md). REC, PREPROD et PROD ne sont pas provisionnés. Promotion et qualification indépendantes restent distinctes du succès du workflow. Aucun hébergement souscrit.

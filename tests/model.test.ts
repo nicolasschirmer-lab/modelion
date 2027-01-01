@@ -64,3 +64,20 @@ test('reserved SQL identifiers in validated model are quoted, not injected',()=>
  const m=sampleModel();m.entities[0].name='select';m.associations[0].source='select';
  const r=compileModel(m);assert.match(r.sql,/CREATE TABLE "select"/);assert.match(r.sql,/REFERENCES "select"/);
 });
+
+test('PostgreSQL implicit system columns and trailing line terminators are rejected',()=>{
+ for(const bad of ['ctid','tableoid','xmin','cmin','xmax','cmax','id\n','id\r','id\u2028']){
+  const m=sampleModel();m.entities[0].attributes[0].name=bad;
+  assert.throws(()=>compileModel(m),ModelValidationError,bad);
+ }
+ const m=sampleModel();m.entities[0].name='client\n';m.associations[0].source='client\n';
+ assert.throws(()=>compileModel(m),ModelValidationError);
+});
+
+test('dictionary preserves conceptual attribute and association provenance',()=>{
+ const m=sampleModel();m.associations[0].kind='1:1';
+ const d=compileModel(m).dictionary;
+ assert.equal(d.find(c=>c.table==='client'&&c.name==='raison_sociale')?.origin,'attribute');
+ const fk=d.find(c=>c.name==='souscription_id');
+ assert.equal(fk?.origin,'souscription');assert.equal(fk?.unique,true);
+});

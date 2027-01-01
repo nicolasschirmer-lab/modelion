@@ -22,3 +22,6 @@ Ouvrir http://127.0.0.1:4200. Le modèle d'exemple est synthétique. Les exports
 - [Qualification](docs/QUALIFICATION-2027-01-01.md)
 
 Aucune fusion ni publication de version sans qualification indépendante Sentinelle. Licence de distribution à arbitrer par le propriétaire.
+
+## Candidat de recette
+Le workflow INT archive le build statique testé (archive, manifeste du commit et somme SHA-256). Vérifier l'intégrité avec `sha256sum -c SHA256SUMS` avant tout usage sur un environnement autorisé. Il ne déploie ni en REC, ni en production. Voir la [matrice de recette S0.2](docs/RECETTE-S0-2.md).

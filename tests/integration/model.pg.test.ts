@@ -38,5 +38,13 @@ test('real PostgreSQL: generated schemas enforce required FK, one-to-one uniquen
   await db.query('INSERT INTO souscription(client_id,contrat_id) VALUES ($1,$2)',[a,b]);
   await assert.rejects(db.query('INSERT INTO souscription(client_id,contrat_id) VALUES ($1,$2)',[a,b]),{code:'23505'});
   await assert.rejects(db.query('INSERT INTO souscription(client_id,contrat_id) VALUES ($1,$2)',[missing,b]),{code:'23503'});
+  await db.query('CREATE SCHEMA modelion_quoted');
+  await db.query('SET search_path TO modelion_quoted');
+  const quoted=sampleModel();quoted.entities[0].name='select';quoted.associations[0].source='select';
+  await db.query(compileModel(quoted).sql);
+  await db.query('INSERT INTO "select"(id,raison_sociale) VALUES ($1,$2)',[a,'Alpha']);
+  await db.query('INSERT INTO contrat(id,montant,souscription_id) VALUES ($1,$2,$3)',[b,'5.00',a]);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM "select"')).rows[0].n,1);
+
  }finally{db.release(true);}
 });

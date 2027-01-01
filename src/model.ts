@@ -27,7 +27,9 @@ export class ModelValidationError extends Error {
 const sqlTypes:Record<DataType,string>={
  uuid:'uuid',text:'text',integer:'integer',boolean:'boolean',date:'date',decimal:'numeric(18,2)'
 };
-const ident=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,62}$/.test(v);
+const ident=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,62}(?![\s\S])/.test(v);
+// PostgreSQL reserves these implicit system-column names even when quoted.
+const systemColumns=new Set(['tableoid','xmin','cmin','xmax','cmax','ctid']);
 const object=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 const oneOf=<T extends string>(values:readonly T[],value:unknown):value is T=>typeof value==='string'&&values.includes(value as T);
 const q=(v:string)=>'"'+v+'"';
@@ -56,6 +58,7 @@ export function validateModel(input:unknown):ConceptualModel {
    if(!object(a)||!ident(a.name)||!oneOf(DATA_TYPES,a.type)||typeof a.required!=='boolean'||typeof a.primary!=='boolean'){
     issue(p,'Attribut invalide : identifiant, type, caractère obligatoire et clé primaire requis.');continue;
    }
+   if(systemColumns.has(a.name)){issue(p+'.name','Nom de colonne système réservé par PostgreSQL.');continue;}
    if(names.has(a.name)){issue(p+'.name','Nom d’attribut déjà utilisé.');continue;}
    names.add(a.name);
    if(a.primary&&!a.required)issue(p+'.required','La clé primaire doit être obligatoire.');
@@ -92,7 +95,7 @@ export function compileModel(input:unknown):Compilation{
   tables.set(e.name,{name:e.name,columns:e.attributes.map(a=>({...a,sqlType:sqlTypes[a.type],origin:'attribute'}))});
  }
  const addForeign=(table:Table,name:string,primary:Attribute,target:string,required:boolean,pk:boolean,unique:boolean,relation:string,constraint:string)=>{
-  if(!ident(name)||!ident(constraint)||table.columns.some(c=>c.name===name)){
+  if(!ident(name)||!ident(constraint)||systemColumns.has(name)||table.columns.some(c=>c.name===name)){
    issues.push({path:'associations.'+relation,message:'Nom de colonne ou contrainte généré trop long ou en collision : '+name});return;
   }
   table.columns.push({name,type:primary.type,sqlType:sqlTypes[primary.type],required,primary:pk,unique,reference:{table:target,column:primary.name},origin:relation});
