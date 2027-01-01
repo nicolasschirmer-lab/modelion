@@ -97,9 +97,11 @@
       "title": "Étendre la couverture conceptuelle",
       "priority": "P1",
       "roadmapSprint": 1,
-      "status": "À réaliser — proposition technique",
+      "status": "Développement partiel — CI 3/3 réussie sur 4e39843 — qualification indépendante en attente",
       "criteria": "Clés composites, relations réflexives et règles de participation.",
-      "parent": "MOD-EPIC-001"
+      "parent": "MOD-EPIC-001",
+      "evidence": "https://github.com/nicolasschirmer-lab/modelion/actions/runs/53081069551",
+      "remaining": "Contrôle effectif de participation source, recette navigateur des clés composites, qualification Sentinelle et registre BA."
     },
     {
       "ref": "MOD-011",
